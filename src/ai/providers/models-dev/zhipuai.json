@@ -112,7 +112,7 @@
           }
         ]
       },
-      "family": "glm",
+      "family": "glmv",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -178,7 +178,7 @@
           }
         ]
       },
-      "family": "glm",
+      "family": "glmv",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -206,7 +206,7 @@
         "input": 0,
         "output": 0
       },
-      "family": "glm-flash",
+      "family": "glmv-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -495,6 +495,34 @@
       "reasoning": true,
       "release_date": "2026-09-18"
     },
+    "glm-5.3-flashx-legal": {
+      "canonical_model_id": "zhipuai/glm-5.3-flashx-legal",
+      "cost": {
+        "cache_read": 0.08534,
+        "cache_write": 0,
+        "input": 0.29943,
+        "output": 1.04801
+      },
+      "family": "glm-flash-legal",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "GLM-5.3-FlashX-Legal",
+      "reasoning": true,
+      "release_date": "2026-11-02"
+    },
     "glm-5v-turbo": {
       "canonical_model_id": "zhipuai/glm-5v-turbo",
       "cost": {
@@ -515,7 +543,7 @@
           }
         ]
       },
-      "family": "glm",
+      "family": "glmv-turbo",
       "interleaved": {
         "field": "reasoning_content"
       },

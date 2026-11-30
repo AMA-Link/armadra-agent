@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-11-14T02:43:13.324Z",
+  "fetchedAt": "2026-11-30T13:36:43.884Z",
   "license": "MIT",
-  "sha256": "b48766f98be53431f1f83efc70bea30122b753e30910f23b0801c5b1ab6dac62",
+  "sha256": "632557f506cd0466d2e30db09c2809a2d9aa3b249f92a2d7b867e5e91e093aac",
   "source": "https://models.dev/api.json",
   "upstream": "anomalyco/models.dev"
 }

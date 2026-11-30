@@ -2,6 +2,29 @@
   "api": "https://api.stepfun.com/v1",
   "id": "stepfun",
   "models": {
+    "step-1o-turbo-vision": {
+      "canonical_model_id": "stepfun/step-1o-turbo-vision",
+      "cost": {
+        "cache_read": 0.074858,
+        "input": 0.37429,
+        "output": 1.1977
+      },
+      "family": "step-vision",
+      "limit": {
+        "context": 32768,
+        "output": 32768
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Step-1o Turbo Vision",
+      "reasoning": false,
+      "release_date": "2025-01-21"
+    },
     "step-3.5-flash": {
       "canonical_model_id": "stepfun/step-3.5-flash",
       "cost": {
@@ -9,7 +32,7 @@
         "input": 0.10461,
         "output": 0.31384
       },
-      "family": "step",
+      "family": "step-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -35,7 +58,7 @@
         "input": 0.10461,
         "output": 0.31384
       },
-      "family": "step",
+      "family": "step-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -61,6 +84,7 @@
         "input": 0.20175,
         "output": 1.21052
       },
+      "family": "step-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -88,6 +112,7 @@
         "input": 1.04613,
         "output": 2.98895
       },
+      "family": "step",
       "interleaved": {
         "field": "reasoning_content"
       },

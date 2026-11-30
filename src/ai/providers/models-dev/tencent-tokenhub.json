@@ -2,15 +2,243 @@
   "api": "https://tokenhub.tencentmaas.com/v1",
   "id": "tencent-tokenhub",
   "models": {
+    "deepseek-v4-pro": {
+      "canonical_model_id": "deepseek/deepseek-v4-pro",
+      "cost": {
+        "cache_read": 0.145,
+        "input": 1.74,
+        "output": 3.48
+      },
+      "family": "deepseek-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "DeepSeek V4 Pro",
+      "reasoning": true,
+      "release_date": "2026-04-24"
+    },
+    "deepseek-v4-pro-0813": {
+      "canonical_model_id": "deepseek/deepseek-v4-pro-0813",
+      "cost": {
+        "cache_read": 0.022,
+        "input": 0.66,
+        "output": 1.98
+      },
+      "family": "deepseek-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "DeepSeek V4 Pro 0813",
+      "reasoning": true,
+      "release_date": "2026-08-13"
+    },
+    "deepseek-v4.1-flash": {
+      "canonical_model_id": "deepseek/deepseek-v4.1-flash",
+      "cost": {
+        "cache_read": 0.003,
+        "input": 0.15,
+        "output": 0.6
+      },
+      "family": "deepseek-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash",
+      "reasoning": true,
+      "release_date": "2026-09-10"
+    },
+    "deepseek-v4.1-flash-1017": {
+      "canonical_model_id": "deepseek/deepseek-v4.1-flash-1017",
+      "cost": {
+        "cache_read": 0.003,
+        "input": 0.15,
+        "output": 0.6
+      },
+      "family": "deepseek-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash 1017",
+      "reasoning": true,
+      "release_date": "2026-10-17"
+    },
+    "deepseek/deepseek-flash": {
+      "canonical_model_id": "deepseek/deepseek-v4.1-flash-1017",
+      "cost": {
+        "cache_read": 0.003,
+        "input": 0.15,
+        "output": 0.6
+      },
+      "family": "deepseek-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash 1017",
+      "reasoning": true,
+      "release_date": "2026-10-17"
+    },
+    "deepseek/deepseek-v4-pro": {
+      "canonical_model_id": "deepseek/deepseek-v4-pro-0813",
+      "cost": {
+        "cache_read": 0.022,
+        "input": 0.66,
+        "output": 1.98
+      },
+      "family": "deepseek-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "DeepSeek V4 Pro 0813",
+      "reasoning": true,
+      "release_date": "2026-08-13"
+    },
+    "glm-5.2": {
+      "canonical_model_id": "zhipuai/glm-5.2",
+      "cost": {
+        "cache_read": 0.26,
+        "input": 1.4,
+        "output": 4.4
+      },
+      "family": "glm",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "GLM-5.2",
+      "reasoning": true,
+      "release_date": "2026-06-13"
+    },
+    "glm-5.3": {
+      "canonical_model_id": "zhipuai/glm-5.3",
+      "cost": {
+        "cache_read": 0.26,
+        "input": 1.4,
+        "output": 4.4
+      },
+      "family": "glm",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "GLM-5.3",
+      "reasoning": true,
+      "release_date": "2026-08-14"
+    },
+    "glm-5.3-flash": {
+      "canonical_model_id": "zhipuai/glm-5.3-flash",
+      "cost": {
+        "cache_read": 0.03,
+        "input": 0.15,
+        "output": 0.5
+      },
+      "family": "glm-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "GLM-5.3-Flash",
+      "reasoning": true,
+      "release_date": "2026-08-26"
+    },
     "hy3": {
       "canonical_model_id": "tencent/hy3",
       "cost": {
-        "cache_read": 0,
-        "cache_write": 0,
-        "input": 0,
-        "output": 0
+        "cache_read": 0.033,
+        "input": 0.132,
+        "output": 0.528
       },
-      "family": "Hy",
+      "family": "hy",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
       "limit": {
         "context": 256000,
         "input": 192000,
@@ -25,28 +253,6 @@
       "reasoning": true,
       "release_date": "2026-07-06"
     },
-    "hy3-preview": {
-      "canonical_model_id": "tencent/hy3-preview",
-      "cost": {
-        "cache_read": 0,
-        "cache_write": 0,
-        "input": 0,
-        "output": 0
-      },
-      "family": "Hy",
-      "limit": {
-        "context": 256000,
-        "output": 64000
-      },
-      "modalities": {
-        "input": [
-          "text"
-        ]
-      },
-      "name": "Hy3 preview",
-      "reasoning": true,
-      "release_date": "2026-04-20"
-    },
     "hy4": {
       "canonical_model_id": "tencent/hy4",
       "cost": {
@@ -54,10 +260,13 @@
         "input": 0.834,
         "output": 2.501
       },
-      "family": "Hy",
+      "family": "hy",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
       "limit": {
         "context": 1048576,
-        "input": 983010,
+        "input": 983040,
         "output": 65536
       },
       "modalities": {
@@ -70,26 +279,391 @@
       "reasoning": true,
       "release_date": "2026-11-04"
     },
-    "hy4-preview": {
-      "canonical_model_id": "tencent/hy4-preview",
+    "hy4-flash": {
+      "canonical_model_id": "tencent/hy4-flash",
       "cost": {
-        "cache_read": 0.042,
-        "input": 0.834,
-        "output": 2.501
+        "cache_read": 0.003,
+        "input": 0.07,
+        "output": 0.281
       },
-      "family": "Hy",
+      "family": "hy-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
       "limit": {
-        "context": 1024000,
-        "output": 64000
+        "context": 1048576,
+        "input": 983040,
+        "output": 65536
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Hy4 flash",
+      "reasoning": true,
+      "release_date": "2026-11-16"
+    },
+    "kimi-k2.6": {
+      "canonical_model_id": "moonshotai/kimi-k2.6",
+      "cost": {
+        "cache_read": 0.145,
+        "input": 0.858,
+        "output": 3.566
+      },
+      "family": "kimi",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-01",
+      "limit": {
+        "context": 262144,
+        "output": 262144
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K2.6",
+      "reasoning": true,
+      "release_date": "2026-04-20"
+    },
+    "kimi-k2.7-code": {
+      "canonical_model_id": "moonshotai/kimi-k2.7-code",
+      "cost": {
+        "cache_read": 0.19,
+        "input": 0.95,
+        "output": 4
+      },
+      "family": "kimi-code",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-01",
+      "limit": {
+        "context": 262144,
+        "output": 262144
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K2.7 Code",
+      "reasoning": true,
+      "release_date": "2026-06-12"
+    },
+    "kimi-k2.7-code-highspeed": {
+      "canonical_model_id": "moonshotai/kimi-k2.7-code-highspeed",
+      "cost": {
+        "cache_read": 0.38,
+        "input": 1.9,
+        "output": 8
+      },
+      "family": "kimi-code",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-01",
+      "limit": {
+        "context": 262144,
+        "output": 262144
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K2.7 Code Highspeed",
+      "reasoning": true,
+      "release_date": "2026-06-12"
+    },
+    "kimi-k2.8-preview": {
+      "canonical_model_id": "moonshotai/kimi-k2.8-preview",
+      "cost": {
+        "cache_read": 0.25,
+        "input": 1,
+        "output": 4
+      },
+      "family": "kimi",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K2.8 Preview",
+      "reasoning": true,
+      "release_date": "2026-09-11"
+    },
+    "kimi-k3": {
+      "canonical_model_id": "moonshotai/kimi-k3",
+      "cost": {
+        "cache_read": 0.3,
+        "cache_write": 3,
+        "input": 3,
+        "output": 15
+      },
+      "family": "kimi",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K3",
+      "reasoning": true,
+      "release_date": "2026-07-16"
+    },
+    "kimi-k3.1-pro": {
+      "canonical_model_id": "moonshotai/kimi-k3.1-pro",
+      "cost": {
+        "cache_read": 0.2,
+        "cache_write": 2,
+        "input": 2,
+        "output": 10
+      },
+      "family": "kimi-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K3.1 Pro",
+      "reasoning": true,
+      "release_date": "2026-10-23"
+    },
+    "kimi-k3.1-pro-highspeed": {
+      "canonical_model_id": "moonshotai/kimi-k3.1-pro-highspeed",
+      "cost": {
+        "cache_read": 0.2,
+        "cache_write": 4,
+        "input": 4,
+        "output": 20
+      },
+      "family": "kimi-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi K3.1 Pro Highspeed",
+      "reasoning": true,
+      "release_date": "2026-10-23"
+    },
+    "mimo-v2.5-pro": {
+      "canonical_model_id": "xiaomi/mimo-v2.5-pro",
+      "cost": {
+        "cache_read": 0.0036,
+        "input": 0.435,
+        "output": 0.87
+      },
+      "family": "mimo-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2024-12",
+      "limit": {
+        "context": 1048576,
+        "output": 131072
       },
       "modalities": {
         "input": [
           "text"
         ]
       },
-      "name": "Hy4 preview",
+      "name": "MiMo-V2.5-Pro",
       "reasoning": true,
-      "release_date": "2026-08-28"
+      "release_date": "2026-04-22"
+    },
+    "mimo-v2.6-flash": {
+      "canonical_model_id": "xiaomi/mimo-v2.6-flash",
+      "cost": {
+        "cache_read": 0.0028,
+        "input": 0.14,
+        "output": 0.28
+      },
+      "family": "mimo-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "MiMo-V2.6-Flash",
+      "reasoning": true,
+      "release_date": "2026-09-22"
+    },
+    "mimo-v2.6-pro": {
+      "canonical_model_id": "xiaomi/mimo-v2.6-pro",
+      "cost": {
+        "cache_read": 0.0036,
+        "input": 0.435,
+        "output": 0.87
+      },
+      "family": "mimo-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "MiMo-V2.6-Pro",
+      "reasoning": true,
+      "release_date": "2026-09-22"
+    },
+    "minimax-m3": {
+      "canonical_model_id": "minimax/MiniMax-M3",
+      "cost": {
+        "cache_read": 0.06,
+        "context_over_200k": {
+          "cache_read": 0.12,
+          "input": 0.6,
+          "output": 2.4
+        },
+        "input": 0.3,
+        "output": 1.2,
+        "tiers": [
+          {
+            "cache_read": 0.12,
+            "input": 0.6,
+            "output": 2.4,
+            "tier": {
+              "size": 512000,
+              "type": "context"
+            }
+          }
+        ]
+      },
+      "family": "minimax-m",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 512000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "MiniMax-M3",
+      "reasoning": true,
+      "release_date": "2026-06-01"
+    },
+    "minimax-m3.1-flash": {
+      "canonical_model_id": "minimax/MiniMax-M3.1-Flash",
+      "cost": {
+        "cache_read": 0.015,
+        "input": 0.15,
+        "output": 0.6
+      },
+      "family": "minimax-m-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 512000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "MiniMax-M3.1-Flash",
+      "reasoning": true,
+      "release_date": "2026-10-19"
+    },
+    "step-5-preview": {
+      "canonical_model_id": "stepfun/step-5-preview",
+      "cost": {
+        "cache_read": 0.05,
+        "input": 1,
+        "output": 2.7
+      },
+      "family": "step",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "input": 1000000,
+        "output": 65536
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Step 5 Preview",
+      "reasoning": true,
+      "release_date": "2026-09-16"
     }
   },
   "name": "Tencent TokenHub"

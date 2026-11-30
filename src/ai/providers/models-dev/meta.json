@@ -25,7 +25,7 @@
           }
         ]
       },
-      "family": "muse",
+      "family": "muse-ember",
       "limit": {
         "context": 1048576,
         "output": 524288
@@ -50,7 +50,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -60,7 +60,8 @@
           "text",
           "image",
           "pdf",
-          "video"
+          "video",
+          "audio"
         ]
       },
       "name": "Muse Spark 1.1",
@@ -74,7 +75,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -99,7 +100,7 @@
         "input": 0.1,
         "output": 0.2
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -124,7 +125,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -149,7 +150,7 @@
         "input": 0.1,
         "output": 0.2
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -174,7 +175,7 @@
         "input": 4,
         "output": 20
       },
-      "family": "muse",
+      "family": "muse-wonder",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -190,7 +191,8 @@
       },
       "name": "Muse Wonder",
       "reasoning": true,
-      "release_date": "2026-10-12"
+      "release_date": "2026-10-12",
+      "status": "beta"
     }
   },
   "name": "Meta"

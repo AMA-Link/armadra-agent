@@ -2,6 +2,26 @@
   "api": "https://api.z.ai/api/paas/v4",
   "id": "zai",
   "models": {
+    "glm-4-32b-0414-128k": {
+      "canonical_model_id": "zhipuai/glm-4-32b-0414-128k",
+      "cost": {
+        "input": 0.1,
+        "output": 0.1
+      },
+      "family": "glm",
+      "limit": {
+        "context": 128000,
+        "output": 16384
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "GLM-4-32B-0414-128K",
+      "reasoning": false,
+      "release_date": "2025-04-14"
+    },
     "glm-4.5": {
       "canonical_model_id": "zhipuai/glm-4.5",
       "cost": {
@@ -88,7 +108,7 @@
         "input": 0.6,
         "output": 1.8
       },
-      "family": "glm",
+      "family": "glmv",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -142,7 +162,7 @@
         "input": 0.3,
         "output": 0.9
       },
-      "family": "glm",
+      "family": "glmv",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -170,7 +190,7 @@
         "input": 0,
         "output": 0
       },
-      "family": "glm-flash",
+      "family": "glmv-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -300,7 +320,7 @@
         "input": 1.2,
         "output": 4
       },
-      "family": "glm",
+      "family": "glm-turbo",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -448,6 +468,34 @@
       "reasoning": true,
       "release_date": "2026-09-18"
     },
+    "glm-5.3-flashx-legal": {
+      "canonical_model_id": "zhipuai/glm-5.3-flashx-legal",
+      "cost": {
+        "cache_read": 0.075,
+        "cache_write": 0,
+        "input": 0.37,
+        "output": 1.25
+      },
+      "family": "glm-flash-legal",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "GLM-5.3-FlashX-Legal",
+      "reasoning": true,
+      "release_date": "2026-11-02"
+    },
     "glm-5v-turbo": {
       "canonical_model_id": "zhipuai/glm-5v-turbo",
       "cost": {
@@ -456,7 +504,7 @@
         "input": 1.2,
         "output": 4
       },
-      "family": "glm",
+      "family": "glmv-turbo",
       "interleaved": {
         "field": "reasoning_content"
       },

@@ -5,7 +5,7 @@
     "deepseek-v4-flash-0731": {
       "canonical_model_id": "deepseek/deepseek-v4-flash-0731",
       "cost": {
-        "cache_read": 0.088,
+        "cache_read": 0.044,
         "input": 0.44,
         "output": 1.32
       },
@@ -52,6 +52,30 @@
       "reasoning": true,
       "release_date": "2026-06-13"
     },
+    "glm-5.3-prime": {
+      "canonical_model_id": "zhipuai/glm-5.3",
+      "cost": {
+        "cache_read": 0.56,
+        "input": 2.8,
+        "output": 8.8
+      },
+      "family": "glm",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "GLM-5.3 Prime",
+      "reasoning": true,
+      "release_date": "2026-08-14"
+    },
     "kimi-k3": {
       "canonical_model_id": "moonshotai/kimi-k3",
       "cost": {
@@ -59,7 +83,7 @@
         "input": 3,
         "output": 15
       },
-      "family": "kimi-k3",
+      "family": "kimi",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -76,6 +100,155 @@
       "name": "Kimi K3",
       "reasoning": true,
       "release_date": "2026-07-16"
+    },
+    "kimi-k3.1-pro": {
+      "canonical_model_id": "moonshotai/kimi-k3.1-pro",
+      "cost": {
+        "cache_read": 0.2,
+        "input": 2,
+        "output": 10
+      },
+      "family": "kimi-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Kimi K3.1 Pro",
+      "reasoning": true,
+      "release_date": "2026-10-23"
+    },
+    "kimi-k3.1-pro-prime": {
+      "canonical_model_id": "moonshotai/kimi-k3.1-pro",
+      "cost": {
+        "cache_read": 0.2,
+        "input": 4,
+        "output": 20
+      },
+      "family": "kimi-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Kimi K3.1 Pro Prime",
+      "reasoning": true,
+      "release_date": "2026-10-23"
+    },
+    "mindlab/macaron-v1-tall": {
+      "canonical_model_id": "mindlab/macaron-v1-tall",
+      "cost": {
+        "cache_read": 0.08,
+        "cache_write": 0.08,
+        "input": 0.45,
+        "output": 2.6
+      },
+      "family": "macaron-tall",
+      "limit": {
+        "context": 262144,
+        "output": 65536
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "Macaron V1 Tall",
+      "reasoning": true,
+      "release_date": "2026-07-21"
+    },
+    "mindlab/macaron-v1.1-coding-venti": {
+      "canonical_model_id": "mindlab/macaron-v1.1-venti",
+      "cost": {
+        "cache_read": 0.22,
+        "cache_write": 0.22,
+        "input": 1.19,
+        "output": 3.74
+      },
+      "family": "macaron-venti",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Macaron V1.1 Coding Venti",
+      "reasoning": true,
+      "release_date": "2026-09-22"
+    },
+    "mindlab/macaron-v1.1-venti": {
+      "canonical_model_id": "mindlab/macaron-v1.1-venti",
+      "cost": {
+        "cache_read": 0.22,
+        "cache_write": 0.22,
+        "input": 1.19,
+        "output": 3.74
+      },
+      "family": "macaron-venti",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "Macaron V1.1 Venti",
+      "reasoning": true,
+      "release_date": "2026-09-22"
+    },
+    "mindlab/macaron-v1.1-venti-pro": {
+      "canonical_model_id": "mindlab/macaron-v1.1-venti",
+      "cost": {
+        "cache_read": 0.1,
+        "cache_write": 0.1,
+        "input": 2,
+        "output": 10
+      },
+      "family": "macaron-venti",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Macaron V1.1 Venti Pro",
+      "reasoning": true,
+      "release_date": "2026-09-22"
     },
     "qwen-flash": {
       "cost": {
@@ -102,7 +275,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-flash",
       "knowledge": "2024-04",
       "limit": {
         "context": 1000000,
@@ -119,10 +292,11 @@
     },
     "qwen-max": {
       "cost": {
+        "cache_read": 0.32,
         "input": 1.6,
         "output": 6.4
       },
-      "family": "qwen",
+      "family": "qwen-max",
       "knowledge": "2024-04",
       "limit": {
         "context": 32768,
@@ -162,7 +336,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-plus",
       "knowledge": "2024-04",
       "limit": {
         "context": 1000000,
@@ -216,7 +390,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-coder-flash",
       "knowledge": "2025-04",
       "limit": {
         "context": 1000000,
@@ -236,7 +410,7 @@
         "input": 0.43,
         "output": 1.66
       },
-      "family": "qwen",
+      "family": "qwen-omni-flash",
       "knowledge": "2024-04",
       "limit": {
         "context": 65536,
@@ -253,27 +427,6 @@
       "name": "Qwen3-Omni Flash",
       "reasoning": true,
       "release_date": "2025-09-15"
-    },
-    "qwen3-vl-30b-a3b": {
-      "cost": {
-        "input": 0.2,
-        "output": 0.8
-      },
-      "family": "qwen",
-      "knowledge": "2025-04",
-      "limit": {
-        "context": 131072,
-        "output": 32768
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image"
-        ]
-      },
-      "name": "Qwen3-VL 30B-A3B",
-      "reasoning": true,
-      "release_date": "2025-04"
     },
     "qwen3-vl-plus": {
       "cost": {
@@ -304,7 +457,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-vl-plus",
       "knowledge": "2025-04",
       "limit": {
         "context": 262144,
@@ -313,7 +466,8 @@
       "modalities": {
         "input": [
           "text",
-          "image"
+          "image",
+          "video"
         ]
       },
       "name": "Qwen3-VL Plus",
@@ -383,27 +537,6 @@
       "reasoning": true,
       "release_date": "2026-02-23"
     },
-    "qwen3.5-397b-a17b": {
-      "cost": {
-        "input": 0.6,
-        "output": 3.6
-      },
-      "family": "qwen",
-      "limit": {
-        "context": 262144,
-        "output": 65536
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "video"
-        ]
-      },
-      "name": "Qwen3.5 397B-A17B",
-      "reasoning": true,
-      "release_date": "2026-02-15"
-    },
     "qwen3.5-flash": {
       "canonical_model_id": "alibaba/qwen3.5-flash",
       "cost": {
@@ -412,7 +545,7 @@
         "input": 0.1,
         "output": 0.4
       },
-      "family": "qwen",
+      "family": "qwen-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -430,42 +563,6 @@
       "name": "Qwen3.5 Flash",
       "reasoning": true,
       "release_date": "2026-02-23"
-    },
-    "qwen3.5-plus": {
-      "cost": {
-        "context_over_200k": {
-          "input": 0.5,
-          "output": 3
-        },
-        "input": 0.4,
-        "output": 2.4,
-        "tiers": [
-          {
-            "input": 0.5,
-            "output": 3,
-            "tier": {
-              "size": 256000,
-              "type": "context"
-            }
-          }
-        ]
-      },
-      "family": "qwen",
-      "knowledge": "2025-04",
-      "limit": {
-        "context": 1000000,
-        "output": 65536
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "video"
-        ]
-      },
-      "name": "Qwen3.5 Plus",
-      "reasoning": true,
-      "release_date": "2026-02-16"
     },
     "qwen3.6-27b": {
       "cost": {
@@ -534,7 +631,7 @@
           }
         ]
       },
-      "family": "qwen3.6",
+      "family": "qwen-flash",
       "limit": {
         "context": 1000000,
         "output": 65536
@@ -575,7 +672,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-plus",
       "knowledge": "2025-04",
       "limit": {
         "context": 1000000,
@@ -622,7 +719,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -649,7 +746,7 @@
         "input": 2.5,
         "output": 7.5
       },
-      "family": "qwen",
+      "family": "qwen-max",
       "limit": {
         "context": 1000000,
         "output": 131072
@@ -688,7 +785,7 @@
           }
         ]
       },
-      "family": "qwen",
+      "family": "qwen-plus",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -716,7 +813,7 @@
         "input": 0.15,
         "output": 0.47
       },
-      "family": "qwen",
+      "family": "qwen-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -743,7 +840,7 @@
         "input": 2,
         "output": 6
       },
-      "family": "qwen",
+      "family": "qwen-max",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -770,7 +867,7 @@
         "input": 0.15,
         "output": 0.47
       },
-      "family": "qwen",
+      "family": "qwen-omni-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -789,6 +886,34 @@
       "name": "Qwen3.8 Omni Flash",
       "reasoning": true,
       "release_date": "2026-09-17"
+    },
+    "qwen4-max": {
+      "canonical_model_id": "alibaba/qwen4-max",
+      "cost": {
+        "cache_read": 0.075,
+        "cache_write": 1.875,
+        "input": 1.5,
+        "output": 4.5
+      },
+      "family": "qwen-max",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 262144
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "Qwen4 Max",
+      "reasoning": true,
+      "release_date": "2026-11-16"
     }
   },
   "name": "Alibaba"
