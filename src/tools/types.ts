@@ -162,6 +162,8 @@ export interface SubagentReport {
   summary: string;
   /** 只有人能决定的事（问题、选择）；≤ 300 字符。父会话必须原样转给用户，不得代答。 */
   humanAction?: string;
+  /** [#339] 只有协调者（父会话）能定的事；≤ 300 字符。父会话能答就用续聊回答，答不了再转给用户。 */
+  question?: string;
 }
 
 /** [#269] `report` 工具的一次调用（`details.report`）：`humanAction` 给出替换、省略保持、`null` 清空。 */
@@ -169,6 +171,8 @@ export interface SubagentReportUpdate {
   state: SubagentReportState;
   summary: string;
   humanAction?: string | null;
+  /** [#339] 同 `humanAction` 的单槽语义。 */
+  question?: string | null;
 }
 
 export interface SubagentResult {

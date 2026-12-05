@@ -5,6 +5,12 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 > This file is in English starting with 0.6.0. Release notes for 0.1 through 0.5.1 are in Chinese in
 > [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md). New entries go into both files.
 
+## Unreleased
+
+### Added
+
+- **Sub-agents ask their coordinator** (#339): `report` takes an optional `question` (at most 300 characters, single slot like `humanAction`: given replaces, omitted keeps, `null` clears) addressed to the main agent. The `task` result, `<task-notification>` and `task_ctl wait` text gain `[question for you] …` and a fixed rule line after the `[report]` and `[needs a person]` lines: answer with `task_ctl send` or `task` with the same taskId when the task or the user's instructions settle it, otherwise relay it to the user. `question` does not change `state`; sub-agents normally report `waiting`. Permission requests and an external CLI's native questions still go to a person only. The `report` tool schema, its description and the sub-agent role hint changed accordingly; the `HOST_API_VERSION`, `RPC_PROTOCOL_VERSION` and session format are unchanged (optional field).
+
 ## 0.25.1 (2026-11-27)
 
 ### Maintenance

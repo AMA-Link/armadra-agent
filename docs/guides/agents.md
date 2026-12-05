@@ -191,6 +191,7 @@ report({ state: "blocked", summary: "Tests need a database account.", humanActio
 
 - `state`：`ready`（做完）/ `blocked`（缺了某样东西做不下去）/ `failed`（放弃）/ `waiting`（在等外部的事）；`summary` ≤ 300 字符。
 - `humanAction`（≤ 300 字符）是**单槽**：只放只有人能决定的事。一次运行里多次调用时，给出就替换、省略就保持、`null` 清空；`state` / `summary` 取最后一次。
+- `question`（≤ 300 字符，#339）问的是**协调者**：任务边界、文件归属、选哪个方案这类父会话就能定的事。单槽规则与 `humanAction` 相同，两者可同时存在；`question` 不改写 `state`（子 Agent 通常同时报 `waiting` 并结束这次运行），协调者用 `task_ctl send` 或带同一 taskId 的 `task` 回答，子会话收到答案继续。
 - 槽按**一次运行**划定：每次 `task` 调用或 `taskId` 续聊开始时清空——续聊通常就是父会话带着人的回答回来，旧问题不会跨运行重复出现。
 - 角色说明末尾要求子 Agent 结束前调用 `report`，但不强制：没调用时结果、通知与事件和原来逐字节相同。
 
@@ -203,6 +204,15 @@ Relay this question to the user verbatim; do not answer it yourself.
 
 …子 Agent 的正文…
 ```
+
+有 `question` 时在 `[needs a person]` 之后再加两行（顺序固定：`[report]`、`[needs a person]`、`[question for you]`）：
+
+```text
+[question for you] Should I also touch the docs?
+Answer it with task_ctl send (or task with this taskId) if the task or the user's instructions settle it; otherwise relay it to the user verbatim.
+```
+
+权限请求与外部 CLI 原生的提问（AskUserQuestion、elicitation）仍只交给人，不代答；`question` 是 worker 主动发给协调者的任务澄清，协调者答不了或任务与用户指示没有定论时转给用户。
 
 `task` 结果的 `details.report`、`<task-notification>` 的 `report="blocked"` 属性、RPC `get_tasks` 的 `TaskInfo.report` 与事件
 `subagent_update{kind:"report"}` / `subagent_end.report` 带同一份报告（[rpc.md](../reference/rpc.md)「子 Agent 事件」）。

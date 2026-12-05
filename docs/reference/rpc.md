@@ -261,14 +261,14 @@
 | `subagent_background` | `taskId`、`parentToolCallId`、`reason: user \| timeout \| host`（前台任务转后台：交互界面手动、`subagents.autoBackgroundAfterMs` 到时、RPC / SDK 调用；第七波）                                       |
 | `subagent_end`        | `taskId`、`status: completed \| failed \| aborted \| max_turns \| interrupted`、`usage?`、`cache?`、`outputFile?`、`worktree?: { branch, changed }`、`report?`、`costUsd?`、`parentTaskId?`、`depth?` |
 
-`report`（#269）是子 Agent 用 `report` 工具自报的结构化状态 `{ state: ready | blocked | failed | waiting, summary, humanAction? }`
+`report`（#269）是子 Agent 用 `report` 工具自报的结构化状态 `{ state: ready | blocked | failed | waiting, summary, humanAction?, question? }`
 （[agents.md](../guides/agents.md)「结构化报告」）：`subagent_update{kind:"report"}` 在子 Agent 每次调用后发一次（这次运行当前折叠后的值），
 `subagent_end.costUsd`（#317）是这次运行含后代的花费（美元）；`get_tasks` 的 `TaskInfo.costUsd` 是任务累计。ama 子任务现在也报告它（以前只有外部 Agent 有），并计入根会话的 `--max-cost`。
 
 `workflow_update`（#318）：工作流运行或步骤状态变化时作为会话事件出现在事件流里，载荷 `runId`、`workflowId`、`title`、`status: running | waiting | succeeded | failed | cancelled`、`host`（已交给宿主）、`step?`（`id`、`kind`、`status`、`phase?`、`roleId?`、`taskId?`、`attempt?`、`startedAt?`、`endedAt?`、`outputFile?`、`decision?`、`error?`、`warnings?`）。命令见「[多 Agent 工作流](#多-agent-工作流318)」；这些都是新增的命令、能力与事件，`RPC_PROTOCOL_VERSION` 不变。
 
 `subagent_end.report` 与 `get_tasks` 的 `TaskInfo.report` 是最终值；子 Agent 没报告时都缺省。`humanAction` 是只有人能决定的事，
-客户端应直接展示给人。都是新增的可选字段与一个新的 `kind` 值，`RPC_PROTOCOL_VERSION` 不变，客户端忽略不认识的 `kind` 即可。
+客户端应直接展示给人。`question`（#339）是子 Agent 问协调者的问题，同为可选单槽，客户端可一并展示。都是新增的可选字段与一个新的 `kind` 值，`RPC_PROTOCOL_VERSION` 不变，客户端忽略不认识的 `kind` 即可。
 
 子会话与外部 Agent 的审批照常以 `permission_request` 发给本连接，`context`（可选）标出来源（第六波起本会话工具调用的审批也带
 `context.toolCallId`——触发审批的工具调用 id，轨迹据此算审批等待；外部 Agent 的请求不带）：

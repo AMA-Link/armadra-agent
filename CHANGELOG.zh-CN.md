@@ -4,6 +4,12 @@
 
 > 从 0.6.0 起 [CHANGELOG.md](CHANGELOG.md) 为英文，本文件保留中文记录（0.1–0.5.1 的完整历史在此）。新条目两份都要加。
 
+## 未发布
+
+### 新增
+
+- **子 Agent 向协调者提问**（#339）：`report` 新增可选的 `question`（≤ 300 字符，与 `humanAction` 同为单槽：给出替换、省略保持、`null` 清空），问的是主 Agent。`task` 结果、`<task-notification>` 与 `task_ctl wait` 正文前在 `[report]`、`[needs a person]` 行之后加 `[question for you] …` 与固定规则句：任务或用户的指示能定的就用 `task_ctl send` 或带同一 taskId 的 `task` 回答，否则原样转给用户。`question` 不改写 `state`，子 Agent 通常同时报 `waiting`。权限请求与外部 CLI 原生的提问仍只交给人。`report` 工具的 schema、描述与子 Agent 角色提示相应调整；都是可选新增，`HOST_API_VERSION`、`RPC_PROTOCOL_VERSION` 与会话格式不变。
+
 ## 0.25.1（2026-11-27）
 
 ### 维护
