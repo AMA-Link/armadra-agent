@@ -141,7 +141,7 @@ ama 再跑一轮、在消息里要求「不要调用工具、直接给最终报�
 并开始新回合；父正忙则等这一轮结束再投递，不打断。多条通知按完成顺序到达：
 
 ```text
-<task-notification taskId="t3" agent="explore" status="completed" turns="7" tokens="12.3k" outputFile="…">
+<task-notification taskId="t3" agent="explore" status="completed" turns="7" tokens="12.3k" outputFile="…" ended="reported">
 …最终报告（≤ 50 KB）…
 </task-notification>
 ```
@@ -193,7 +193,7 @@ report({ state: "blocked", summary: "Tests need a database account.", humanActio
 - `humanAction`（≤ 300 字符）是**单槽**：只放只有人能决定的事。一次运行里多次调用时，给出就替换、省略就保持、`null` 清空；`state` / `summary` 取最后一次。
 - `question`（≤ 300 字符，#339）问的是**协调者**：任务边界、文件归属、选哪个方案这类父会话就能定的事。单槽规则与 `humanAction` 相同，两者可同时存在；`question` 不改写 `state`（子 Agent 通常同时报 `waiting` 并结束这次运行），协调者用 `task_ctl send` 或带同一 taskId 的 `task` 回答，子会话收到答案继续。
 - 槽按**一次运行**划定：每次 `task` 调用或 `taskId` 续聊开始时清空——续聊通常就是父会话带着人的回答回来，旧问题不会跨运行重复出现。
-- 角色说明末尾要求子 Agent 结束前调用 `report`，但不强制：没调用时结果、通知与事件和原来逐字节相同。
+- 角色说明末尾要求子 Agent 结束前调用 `report`，但不强制：没调用时结束原因是 `unreported`，结果、通知与事件和原来相同，只多一个 `endReason: "unreported"`（见下文「结束原因与熔断」）。
 
 父会话看到的（`task` 结果、`<task-notification>`、`task_ctl wait` 三处一致）是在正文前加的固定英文行：
 
@@ -226,6 +226,29 @@ Answer it with task_ctl send (or task with this taskId) if the task or the user'
 `report` 是 `task` 的伴随工具：父会话的工具表里也有它（否则子会话的工具表与父不同，缓存前缀从第一个字节起失效，fork 模式也就
 失去意义），只是父会话里调用会被拒绝。代价是开了 `task` 的会话前缀多一个短工具（`default + task` 预算从 2 150 放宽到 2 250 token，
 `codemode-only` 从 1 900 到 1 950，见 [design.md](../design/design.md) §9.1）。
+
+### 结束原因与熔断
+
+`status` 与 `stopReason` 分不清「正常结束但没报告」「模型出错」「外部进程退出」这些结局，协调者要么盲目重试要么放弃。#340 起每个任务的每次运行都有 `endReason`
+（`SubagentResult` / `TaskInfo` / `task` 结果的 `details`）：
+
+| `endReason`    | 含义                                                                                                      | 正文前的固定说明                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `reported`     | 正常结束且有 `report`（外部 Agent 的末尾 `STATUS:` / `QUESTION:` 行也算）                                 | 无                                                                                                      |
+| `unreported`   | 正常结束但没有 `report`（只有 `ended` 属性与记录，没有说明行）                                            | 无                                                                                                      |
+| `error`        | 模型 / 驱动出错                                                                                           | `[ended with an error] You may retry once with task and this taskId.`                                   |
+| `exited`       | 外部 CLI 进程在回合中退出，拿得到时带 `exitCode` / `signal`                                               | 同 `error`                                                                                              |
+| `timeout`      | 单回合超时被中断                                                                                          | 无                                                                                                      |
+| `stopped`      | 被 `task_ctl stop`、Esc 或会话关闭停止                                                                    | 无                                                                                                      |
+| `start_failed` | 没起来（目录未信任、预算用尽、程序缺失、spawn 失败）                                                      | 无                                                                                                      |
+| `lost`         | 宿主 runner 无法确认是否仍在运行；只有宿主 runner 在结果里写 `endReason: "lost"` 才会出现，ama 不自行判定 | `[lost] Not proven to have exited; do not retry automatically — check task_ctl output or ask the user.` |
+
+`<task-notification>` 带 `ended="…"` 属性；说明行在正文最前面（`task` 结果、通知、`task_ctl wait` 三处一致）。runner 没给 `endReason` 时由注册表按终态推出
+（被停止 → `stopped`，`stopReason` 为 `timeout` → `timeout`，出错 → `error`，其余看有无报告）；外部驱动抛出 `agent_exited` 时记 `exited`，
+退出码 / 信号是尽力而为的（进程的 close 事件晚于错误时缺省）。工作流的步骤输出与摘要不含这行说明。
+
+**熔断**：同一 `taskId` 连续 3 次以 `error` / `exited` / `start_failed` 结束后，再续聊（`task` 带 `taskId`、`task_ctl send`）被拒绝并说明原因；
+任一次别的结局清零。计数只在内存里（会话重开后重新数），人在子 Agent 视图里发的消息不受限。
 
 ### 续聊、保留与 resume
 

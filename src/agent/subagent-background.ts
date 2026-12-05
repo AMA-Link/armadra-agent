@@ -156,6 +156,7 @@ export class TaskNotifier {
       ...(info.usage === undefined ? {} : { usage: info.usage }),
       ...(info.outputFile === undefined ? {} : { outputFile: info.outputFile }),
       ...(result.report === undefined ? {} : { reportState: result.report.state }),
+      ...(result.endReason === undefined ? {} : { endReason: result.endReason }),
       report: result.text,
     });
     const host = this.host;

@@ -19,7 +19,7 @@ import { AMA_VERSION } from "../../version.js";
 import { armCancelWatchdog, probeCandidate, spawnOf, type DriverDeps } from "../base.js";
 import type { CatalogCandidate } from "../catalog.js";
 import { JsonRpcPeer, RpcError } from "../jsonrpc.js";
-import { stderrHint, type AgentTransport } from "../process.js";
+import { exitDetail, stderrHint, type AgentTransport } from "../process.js";
 import { TurnCollector, oneLine } from "../turn.js";
 import type {
   AgentDriver,
@@ -199,6 +199,7 @@ class CodexSession implements DriverSession {
       throw new AmaError(
         "agent_exited",
         `${this.agentId} process exited${stderrHint(this.transport) !== "" ? `: ${stderrHint(this.transport)}` : ""}`,
+        { detail: exitDetail(this.transport) },
       );
     });
     void closed.catch(() => undefined);

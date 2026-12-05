@@ -35,6 +35,8 @@ export interface AgentTransport {
   stderrTail(): string;
   /** 进程结束（退出码；信号退出为 null）。 */
   readonly exited: Promise<number | null>;
+  /** [#340] 进程已结束时的退出码与信号（还没结束或拿不到为 undefined；内存传输可以不实现）。 */
+  exitInfo?(): { code: number | null; signal: string | null } | undefined;
   /** 关 stdin → 等 `graceMs` → 杀进程树。幂等。 */
   terminate(graceMs?: number): Promise<void>;
 }
@@ -106,7 +108,11 @@ export function spawnTransport(spec: TransportSpec, deps: SpawnDeps = {}): Agent
     }
     resolveExit(code);
   };
-  child.on("close", (code) => finish(code));
+  let exitInfo: { code: number | null; signal: string | null } | undefined;
+  child.on("close", (code, signal) => {
+    exitInfo = { code, signal };
+    finish(code);
+  });
   let terminating: Promise<void> | undefined;
   return {
     stdin: child.stdin as NodeJS.WritableStream,
@@ -114,6 +120,7 @@ export function spawnTransport(spec: TransportSpec, deps: SpawnDeps = {}): Agent
     ...(pid !== undefined ? { pid } : {}),
     stderrTail: () => tail,
     exited,
+    exitInfo: () => exitInfo,
     terminate(graceMs = STDIN_CLOSE_GRACE_MS) {
       terminating ??= (async () => {
         if (done) return;
@@ -126,6 +133,26 @@ export function spawnTransport(spec: TransportSpec, deps: SpawnDeps = {}): Agent
         else child.kill("SIGKILL");
       })();
       return terminating;
+    },
+  };
+}
+
+/**
+ * [#340] 给 `agent_exited` 错误的 `detail`：退出码 / 信号。读的时候才取（getter）——错误常在 stdout 结束时就抛出，
+ * 比进程 `close` 事件早一点点，等调用方分类时多半已经有了；仍没有就缺省。
+ */
+export function exitDetail(transport: AgentTransport): {
+  exitCode?: number | undefined;
+  signal?: string | undefined;
+} {
+  return {
+    get exitCode() {
+      const code = transport.exitInfo?.()?.code;
+      return typeof code === "number" ? code : undefined;
+    },
+    get signal() {
+      const signal = transport.exitInfo?.()?.signal;
+      return typeof signal === "string" ? signal : undefined;
     },
   };
 }

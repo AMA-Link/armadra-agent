@@ -317,7 +317,7 @@ describe("[#269] report：单槽、续聊与后台", () => {
     await h.session.waitForIdle();
     const note = String(notes(h)[0]?.content);
     expect(note).toMatch(
-      /^<task-notification taskId="t1" agent="general" status="completed"[^>]* report="blocked">/,
+      /^<task-notification taskId="t1" agent="general" status="completed"[^>]* report="blocked" ended="reported">/,
     );
     expect(note).toContain(
       `\n[report] blocked · Need a decision.\n[needs a person] Ship it?\n${HUMAN_ACTION_RULE}\n\nreport work\n</task-notification>`,

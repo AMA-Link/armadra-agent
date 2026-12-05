@@ -4,6 +4,7 @@
  */
 
 import type { SubagentResult, SubagentStatus } from "../tools/types.js";
+import { classifyEnd, givenEnd, nextStreak } from "../agents/end-reason.js";
 import { capTaskText, decorateTaskText, writeTaskOutput } from "../agents/result.js";
 import {
   TERMINAL_STATUSES,
@@ -66,10 +67,20 @@ export async function finishRecord(
   const report = result.report;
   if (report === undefined) delete info.report;
   else info.report = report;
+  // [#340] 结束原因：runner 给的为准，否则按终态推；连续失败计数供熔断（续聊前检查）
+  const ended = givenEnd(result) ?? { endReason: classifyEnd(result, status) };
+  if (aborted) ended.endReason = "stopped";
+  info.endReason = ended.endReason;
+  if (ended.exitCode !== undefined) info.exitCode = ended.exitCode;
+  else delete info.exitCode;
+  if (ended.signal !== undefined) info.signal = ended.signal;
+  else delete info.signal;
+  record.failStreak = nextStreak(record.failStreak, ended.endReason);
   const outcome = record.worktreeOutcome;
   const final: SubagentResult = {
     ...result,
-    text: decorateTaskText(capped.text, status, report, outcome),
+    ...ended,
+    text: decorateTaskText(capped.text, status, report, outcome, ended.endReason),
     taskId: info.taskId,
     status,
     isError: status === "failed" || status === "aborted",

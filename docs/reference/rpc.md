@@ -268,7 +268,7 @@
 `workflow_update`（#318）：工作流运行或步骤状态变化时作为会话事件出现在事件流里，载荷 `runId`、`workflowId`、`title`、`status: running | waiting | succeeded | failed | cancelled`、`host`（已交给宿主）、`step?`（`id`、`kind`、`status`、`phase?`、`roleId?`、`taskId?`、`attempt?`、`startedAt?`、`endedAt?`、`outputFile?`、`decision?`、`error?`、`warnings?`）。命令见「[多 Agent 工作流](#多-agent-工作流318)」；这些都是新增的命令、能力与事件，`RPC_PROTOCOL_VERSION` 不变。
 
 `subagent_end.report` 与 `get_tasks` 的 `TaskInfo.report` 是最终值；子 Agent 没报告时都缺省。`humanAction` 是只有人能决定的事，
-客户端应直接展示给人。`question`（#339）是子 Agent 问协调者的问题，同为可选单槽，客户端可一并展示。都是新增的可选字段与一个新的 `kind` 值，`RPC_PROTOCOL_VERSION` 不变，客户端忽略不认识的 `kind` 即可。
+客户端应直接展示给人。`question`（#339）是子 Agent 问协调者的问题，同为可选单槽，客户端可一并展示。`TaskInfo.endReason` / `exitCode` / `signal`（#340）是最近一次运行的结束原因（`reported | unreported | error | exited | timeout | stopped | start_failed | lost`，语义见 [agents.md](../guides/agents.md)「结束原因与熔断」），运行开始时清空。都是新增的可选字段与一个新的 `kind` 值，`RPC_PROTOCOL_VERSION` 不变，客户端忽略不认识的 `kind` 即可。
 
 子会话与外部 Agent 的审批照常以 `permission_request` 发给本连接，`context`（可选）标出来源（第六波起本会话工具调用的审批也带
 `context.toolCallId`——触发审批的工具调用 id，轨迹据此算审批等待；外部 Agent 的请求不带）：

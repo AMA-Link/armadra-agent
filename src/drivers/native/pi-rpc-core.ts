@@ -11,7 +11,7 @@
 
 import { AmaError } from "../../errors.js";
 import { createLineReader } from "../../modes/rpc/jsonl.js";
-import { stderrHint, type AgentTransport } from "../process.js";
+import { exitDetail, stderrHint, type AgentTransport } from "../process.js";
 
 export type Json = Record<string, unknown>;
 
@@ -73,7 +73,7 @@ export class PiRpcCore {
     const hint = stderrHint(this.options.transport);
     const text =
       this.options.exitMessage?.(hint) ?? `pi process exited${hint !== "" ? `: ${hint}` : ""}`;
-    return new AmaError("agent_exited", text);
+    return new AmaError("agent_exited", text, { detail: exitDetail(this.options.transport) });
   }
 
   /** 发命令并等应答；`prompt` 不设截止（它的应答只表示「已接收」，但模型启动前的扩展钩子可能较慢）。 */

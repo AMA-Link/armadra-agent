@@ -234,6 +234,7 @@ interface RunnerDoneEvent {
 - (#316 / #317) `SubagentRunRequest` gains optional `parentTaskId`, `depth`, `tier` (the requested tier, passed through as is, not the tier after fallback) and `workflow`; `RunnerDoneEvent` gains optional `parentTaskId` and `depth`. All are optional additions, released with host-api 1.5.
 - Only host-injected runners are covered; ama's own sub-sessions (`general` / `explore` / `plan`) still report through `subagent_start` / `subagent_end`.
 - (#269) `subagent_end` may carry `report?: { state: ready | blocked | failed | waiting, summary, humanAction?, question? }`, the status a sub-agent gives through its `report` tool ([agents.md](../../guides/agents.md) "structured reports", Chinese); a host runner may put `report` on its result or emit a `{ type: "report", report }` progress event. Optional field; `HOST_API_VERSION` / `HOST_API_MINOR` unchanged.
+- (#340) A host runner's result may carry optional `endReason` (`reported | unreported | error | exited | timeout | stopped | start_failed | lost`), `exitCode` and `signal`; `lost` means the host cannot confirm the task is still running, and ama records it only when the host says so (ama never decides it). When absent, ama derives it from the final status. Optional additions; `HOST_API_VERSION` / `HOST_API_MINOR` are unchanged.
 - Use: the host no longer needs to poll whether the coordinator is still waiting on a task — the event says ama's side of it has ended.
 
 ## Host resources
