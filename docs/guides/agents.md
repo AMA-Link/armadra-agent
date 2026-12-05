@@ -468,6 +468,11 @@ ama 改为直接驱动 `pi --mode rpc`，并以 `-e` 给这一次运行加载一
 - **模型**：`agents.<id>.model` 或 `task` 的 `model` 参数原样交给外部 CLI（原生驱动用各自的 `--model` / `-m`；ACP Agent
   经 category `model` 的会话配置项设置，按值、名称或 `provider/model` 的模型部分匹配，没有匹配时提示并用它的缺省模型）；
   `models.tiers` 命中的档若带 `agent`，同名档的 `model` 才作为外部 Agent 的模型；ama 自己的档位模型不传。
+- **worker 前缀（#338）**：外部任务**第一回合**的 prompt 前加一段固定英文前缀（任务 id、协调者只看得到最终回复、亲自完成不要再委派、
+  任务不清楚时以 `QUESTION: <问题>` 行结束回合、结尾最后一行写 `STATUS: succeeded|failed|blocked`），空行 + `---` + 空行后才是原始任务；
+  续聊（`send`、带 `taskId` 的 `task`、以 resume 重开）原样发送，宿主注入的 runner 不加（由宿主负责）。驱动没有原生 `report` 时，
+  从最终文本末尾最后 3 个非空行读回标记：`STATUS:` → `ready` / `failed` / `blocked`，摘要取最终文本第一个非空行（≤ 300 字符）；
+  `QUESTION:` → `waiting` + `question`（与 `STATUS:` 同时出现以 `QUESTION:` 为准），协调者的处理见上文「结构化报告」。没有标记时与原来相同。
 - `/agents` 与 RPC `get_agents` 列出类型目录与外部 Agent（`installed` / `version`，会话建立时异步探测并缓存）；`/tasks` 查看任务输出、
   停止任务。界面见 [tui.md](tui.md)「子 Agent」。
 - 外部 Agent 自己报告的提示（预算用尽、超时、模式降级、拒答提问等）在交互界面的消息区显示为一行 `[claude · t3] …`，
