@@ -1,4 +1,5 @@
 /** [#318] 调度器的纯辅助：内部异常、判定、运行预算、子任务查找（§4.5）。 */
+import { stripEndNote } from "../agents/end-reason.js";
 import type { SubagentResult, TaskInfo } from "../tools/types.js";
 
 export class StepFailure extends Error {
@@ -20,7 +21,9 @@ export type VerdictKind = "ok" | "task_failed" | "report_failed" | "no_report";
 export function verdictOf(r: SubagentResult): { kind: VerdictKind; reason: string } {
   const failedStatus = (r.status !== undefined && r.status !== "completed") || r.isError;
   const reason =
-    r.report?.summary || firstLine(r.text) || `task ended with status ${r.status ?? "error"}`;
+    r.report?.summary ||
+    firstLine(stripEndNote(r.text)) ||
+    `task ended with status ${r.status ?? "error"}`;
   if (failedStatus) return { kind: "task_failed", reason };
   if (r.report === undefined) return { kind: "no_report", reason };
   if (r.report.state === "ready") return { kind: "ok", reason };

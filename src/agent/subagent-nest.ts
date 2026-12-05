@@ -7,6 +7,7 @@
  */
 
 import type { NestedSpawner, SubagentPool, TaskRecord } from "../agents/task-record.js";
+import { breakerRejection } from "../agents/end-reason.js";
 import type { SubagentRequest } from "../tools/types.js";
 
 /** 缺省嵌套层数（`subagents.maxDepth`）：一层子任务再派一层。 */
@@ -213,6 +214,8 @@ export function continueBlocked(
   if (record === undefined) return `Unknown task ${taskId}.`;
   if (record.running !== undefined)
     return `Task ${taskId} is still running; use task_ctl wait or stop first.`;
+  const tripped = breakerRejection(taskId, record.failStreak); // [#340]
+  if (tripped !== undefined) return tripped;
   const ref = record.info.sessionRef;
   const resumable =
     record.agent.runner === "ama" ? ref?.sessionFile !== undefined : ref !== undefined;

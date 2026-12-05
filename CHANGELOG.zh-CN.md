@@ -4,6 +4,14 @@
 
 > 从 0.6.0 起 [CHANGELOG.md](CHANGELOG.md) 为英文，本文件保留中文记录（0.1–0.5.1 的完整历史在此）。新条目两份都要加。
 
+## 未发布
+
+### 新增
+
+- **结束原因分类与熔断**（#340）：`SubagentResult`、`TaskInfo` 与 `task` 结果的 `details` 带 `endReason`（`reported`、`unreported`、`error`、`exited`、`timeout`、`stopped`、`start_failed`、`lost`），外部 CLI 进程退出时另有 `exitCode` / `signal`（尽力而为）。`<task-notification>` 新增 `ended="…"` 属性，`error`、`exited`、`lost` 在正文前加一行固定英文说明（`task` 结果与 `task_ctl wait` 同样），`unreported` 只有属性没有说明行，工作流的步骤输出不含这一行。同一 taskId 连续 3 次以 `error` / `exited` / `start_failed` 结束后，再续聊被拒绝，需要新开任务；任一次别的结局清零。宿主 runner 可以在结果里返回 `endReason`（含 `lost`）；`HOST_API_VERSION` 与 `RPC_PROTOCOL_VERSION` 不变。
+- **外部 worker 的标准前缀**（#338）：外部 `task`（claude、codex、`acp:…`）第一回合前加固定英文前缀（任务 id、协调者只看得到最终回复、亲自完成、卡住时以 `QUESTION:` 行结束、最后一行 `STATUS: succeeded|failed|blocked`）；续聊与宿主 runner 不加。驱动没有原生报告时，最终文本末尾的 `STATUS:` / `QUESTION:` 行映射成报告（`ready` / `failed` / `blocked`，或带 `question` 的 `waiting`）；没有标记时行为不变。
+- **子 Agent 向协调者提问**（#339）：`report` 新增可选的 `question`（≤ 300 字符，与 `humanAction` 同为单槽：给出替换、省略保持、`null` 清空），问的是主 Agent。`task` 结果、`<task-notification>` 与 `task_ctl wait` 正文前在 `[report]`、`[needs a person]` 行之后加 `[question for you] …` 与固定规则句：任务或用户的指示能定的就用 `task_ctl send` 或带同一 taskId 的 `task` 回答，否则原样转给用户。`question` 不改写 `state`，子 Agent 通常同时报 `waiting`。权限请求与外部 CLI 原生的提问仍只交给人。`report` 工具的 schema、描述与子 Agent 角色提示相应调整；都是可选新增，`HOST_API_VERSION`、`RPC_PROTOCOL_VERSION` 与会话格式不变。
+
 ## 0.25.1（2026-11-27）
 
 ### 维护

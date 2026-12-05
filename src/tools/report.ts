@@ -5,7 +5,7 @@
  *   逐字节一致（缓存前缀，D23）；父会话（depth 0）调用被拒并提示直接回答用户，子会话（depth ≥ 1）才记录。
  * - 工具本身不折叠：校验后把这一次调用放进 `details.report`，由 ama runner（session-subagent.ts）按运行折叠
  *   成 `SubagentResult.report`；工具结果文案固定英文。
- * - `humanAction` 的 schema 不写 `type`（子集不支持可空类型）：运行时接受字符串或 `null`。
+ * - `humanAction` / `question`（#339）的 schema 不写 `type`（子集不支持可空类型）：运行时接受字符串或 `null`。
  * - `sequential`：同一轮里多个 `report` 按调用顺序执行，折叠时的「最后一次」是确定的。
  */
 
@@ -23,6 +23,7 @@ export interface ReportInput {
   state: string;
   summary: string;
   humanAction?: string | null;
+  question?: string | null;
 }
 
 function fail(message: string): ToolResult {
@@ -38,15 +39,17 @@ export function parseReportInput(input: ReportInput): SubagentReportUpdate | str
   if (summary.length > REPORT_TEXT_MAX)
     return `summary must be at most ${REPORT_TEXT_MAX} characters`;
   const update: SubagentReportUpdate = { state: input.state, summary };
-  const action = input.humanAction;
-  if (action === null) update.humanAction = null;
-  else if (action !== undefined) {
-    if (typeof action !== "string") return "humanAction must be a string or null";
-    const text = action.trim();
-    if (text.length > REPORT_TEXT_MAX)
-      return `humanAction must be at most ${REPORT_TEXT_MAX} characters`;
-    // 空串视同清空（模型常用 "" 表示「没有」）
-    update.humanAction = text === "" ? null : text;
+  for (const key of ["humanAction", "question"] as const) {
+    const value = input[key];
+    if (value === null) update[key] = null;
+    else if (value !== undefined) {
+      if (typeof value !== "string") return `${key} must be a string or null`;
+      const text = value.trim();
+      if (text.length > REPORT_TEXT_MAX)
+        return `${key} must be at most ${REPORT_TEXT_MAX} characters`;
+      // 空串视同清空（模型常用 "" 表示「没有」）
+      update[key] = text === "" ? null : text;
+    }
   }
   return update;
 }
@@ -54,9 +57,12 @@ export function parseReportInput(input: ReportInput): SubagentReportUpdate | str
 /** 工具结果（固定英文）：说明记下了什么。 */
 export function reportRecordedText(update: SubagentReportUpdate): string {
   const head = `Recorded: ${update.state} — ${update.summary}`;
-  if (update.humanAction === undefined) return head;
-  if (update.humanAction === null) return `${head}\nHuman action cleared.`;
-  return `${head}\nHuman action: ${update.humanAction}`;
+  let text = head;
+  if (update.humanAction === null) text += "\nHuman action cleared.";
+  else if (update.humanAction !== undefined) text += `\nHuman action: ${update.humanAction}`;
+  if (update.question === null) text += "\nQuestion cleared.";
+  else if (update.question !== undefined) text += `\nQuestion: ${update.question}`;
+  return text;
 }
 
 export function createReportTool(): ToolDefinition<ReportInput> {
@@ -64,14 +70,15 @@ export function createReportTool(): ToolDefinition<ReportInput> {
     name: REPORT_TOOL,
     label: "Report",
     description:
-      "Sub-agents only: your state and a one-line summary for the main agent; humanAction: a " +
-      "question only a person can answer (null clears it).",
+      "Sub-agents only: report state and summary; humanAction asks a person, question asks the " +
+      "main agent (null clears).",
     parameters: {
       type: "object",
       properties: {
         state: { type: "string", enum: [...REPORT_STATES] },
         summary: { type: "string" },
         humanAction: {},
+        question: {},
       },
       required: ["state", "summary"],
       additionalProperties: false,

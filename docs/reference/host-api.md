@@ -228,7 +228,8 @@ interface RunnerDoneEvent {
 - 同一轮里 ama 可能多次调用 `wait()`（任务入口与注册表各一次），事件只发一次；该轮落定后、没有新的 `send` / `interrupt` 时再调用 `wait()` 不再发。运行中的 `interrupt` 由当前这一轮跟到结束，不另起一轮。
 - （#316 / #317）`SubagentRunRequest` 新增可选字段 `parentTaskId`、`depth`、`tier`（请求的档，原样透传，不是回落后的档）与 `workflow`；`RunnerDoneEvent` 新增可选 `parentTaskId`、`depth`。都是可选新增，随 host-api 1.5 一并发布。
 - 只覆盖宿主注入的 runner；ama 自己的子会话（`general` / `explore` / `plan`）仍看 `subagent_start` / `subagent_end` 事件。
-- （#269）`subagent_end` 可带 `report?: { state: ready | blocked | failed | waiting, summary, humanAction? }`——子 Agent 用 `report` 工具自报的状态（[agents.md](../guides/agents.md)「结构化报告」）；宿主 runner 可在结果里带 `report`，或发 `{ type: "report", report }` 进度事件。可选字段，`HOST_API_VERSION` / `HOST_API_MINOR` 不变。
+- （#269）`subagent_end` 可带 `report?: { state: ready | blocked | failed | waiting, summary, humanAction?, question? }`——子 Agent 用 `report` 工具自报的状态（[agents.md](../guides/agents.md)「结构化报告」）；宿主 runner 可在结果里带 `report`，或发 `{ type: "report", report }` 进度事件。可选字段，`HOST_API_VERSION` / `HOST_API_MINOR` 不变。
+- （#340）宿主 runner 的结果可带可选的 `endReason`（`reported | unreported | error | exited | timeout | stopped | start_failed | lost`）、`exitCode` 与 `signal`；`lost` 表示宿主无法确认任务是否仍在运行，只有宿主这样写 ama 才会这样记（ama 不自行判定）。没给时由 ama 按终态推出。可选新增，`HOST_API_VERSION` / `HOST_API_MINOR` 不变。
 - 用途：宿主不必轮询「协调者是否还在等这个任务」——收到事件即知道 ama 这一侧的任务结束了。
 
 ## 宿主资源

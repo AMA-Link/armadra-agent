@@ -78,3 +78,33 @@ describe("[#269] reportFromTurn：外部 Agent 的结构化报告映射", () => 
     ).toBeUndefined();
   });
 });
+
+describe("[#338] reportFromTurn：末尾 STATUS / QUESTION 标记", () => {
+  const end = (finalText: string, report?: SubagentReport) => ({
+    stopReason: "end_turn" as const,
+    finalText,
+    ...(report === undefined ? {} : { report }),
+  });
+
+  it("标记 → 报告；原生 report 优先；超时不带；没有标记时仍是 undefined", () => {
+    expect(reportFromTurn("claude", end("Done.\nSTATUS: succeeded"), false)).toEqual({
+      state: "ready",
+      summary: "Done.",
+    });
+    expect(reportFromTurn("claude", end("Ask.\nQUESTION: Which?"), false)).toEqual({
+      state: "waiting",
+      summary: "Ask.",
+      question: "Which?",
+    });
+    const own: SubagentReport = { state: "blocked", summary: "native" };
+    expect(reportFromTurn("claude", end("x\nSTATUS: succeeded", own), false)).toBe(own);
+    expect(reportFromTurn("claude", end("x\nSTATUS: succeeded"), true)).toBeUndefined();
+    expect(reportFromTurn("claude", end("plain text"), false)).toBeUndefined();
+  });
+
+  it("refusal / max_tokens 仍按停止原因映射，不读标记", () => {
+    expect(
+      reportFromTurn("claude", { stopReason: "refusal", finalText: "x\nSTATUS: succeeded" }, false),
+    ).toEqual({ state: "failed", summary: "claude refused the request." });
+  });
+});

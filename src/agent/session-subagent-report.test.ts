@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createTmpHome, type TmpHome } from "../../test/helpers/tmp-home.js";
 import type { ToolResultMessage } from "../ai/types.js";
-import { HUMAN_ACTION_RULE, REPORT_ROLE_HINT } from "../agents/report.js";
+import { HUMAN_ACTION_RULE, QUESTION_RULE, REPORT_ROLE_HINT } from "../agents/report.js";
 import { REPORT_PARENT_REJECTION } from "../tools/report.js";
 import { sessionDirForCwd } from "../session/store.js";
 import type { ToolDefinition } from "../tools/types.js";
@@ -317,7 +317,7 @@ describe("[#269] report：单槽、续聊与后台", () => {
     await h.session.waitForIdle();
     const note = String(notes(h)[0]?.content);
     expect(note).toMatch(
-      /^<task-notification taskId="t1" agent="general" status="completed"[^>]* report="blocked">/,
+      /^<task-notification taskId="t1" agent="general" status="completed"[^>]* report="blocked" ended="reported">/,
     );
     expect(note).toContain(
       `\n[report] blocked · Need a decision.\n[needs a person] Ship it?\n${HUMAN_ACTION_RULE}\n\nreport work\n</task-notification>`,
@@ -373,5 +373,67 @@ describe("[#269] report：fork 与内层调用", () => {
     expect(String(results(h)[0]?.content)).toBe(
       "[task t1] [report] waiting · Via script.\n\nscripted",
     );
+  });
+});
+
+describe("[#339] report.question：问协调者", () => {
+  it("task 结果：humanAction 与 question 同时存在时依次排列，各带固定规则句", async () => {
+    const h = subagentHarness({
+      script: (call) => {
+        if (isChild(call))
+          return childSteps(
+            [
+              [
+                report({
+                  state: "waiting",
+                  summary: "Two questions.",
+                  humanAction: "Which account?",
+                  question: "Should I touch the docs?",
+                }),
+              ],
+            ],
+            "asked",
+          )(call);
+        return lastIsToolResult(call) ? { text: "parent done" } : task({ prompt: "x" });
+      },
+    });
+    await h.session.prompt("go");
+    expect(String(results(h)[0]?.content)).toBe(
+      [
+        "[task t1] [report] waiting · Two questions.",
+        "[needs a person] Which account?",
+        HUMAN_ACTION_RULE,
+        "[question for you] Should I touch the docs?",
+        QUESTION_RULE,
+        "",
+        "asked",
+      ].join("\n"),
+    );
+  });
+
+  it("后台任务的 <task-notification> 正文前有 [question for you] 与规则句，事件带 question", async () => {
+    const h = subagentHarness({
+      script: (call) => {
+        if (isChild(call))
+          return childSteps(
+            [[report({ state: "waiting", summary: "Need scope.", question: "Only src/?" })]],
+            "waiting for you",
+          )(call);
+        if (lastUser(call).startsWith("<task-notification")) return { text: "answered" };
+        return lastIsToolResult(call)
+          ? { text: "started" }
+          : task({ prompt: "x", background: true });
+      },
+    });
+    await h.session.prompt("go");
+    await waitUntil(() => notes(h).length === 1);
+    await h.session.waitForIdle();
+    expect(String(notes(h)[0]?.content)).toContain(
+      `\n[report] waiting · Need scope.\n[question for you] Only src/?\n${QUESTION_RULE}\n\nwaiting for you\n</task-notification>`,
+    );
+    expect(of(h.events, "subagent_end")[0]).toMatchObject({
+      report: { state: "waiting", summary: "Need scope.", question: "Only src/?" },
+    });
+    await h.session.dispose();
   });
 });

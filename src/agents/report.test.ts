@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   HUMAN_ACTION_RULE,
+  QUESTION_RULE,
   REPORT_STATES,
   foldReport,
   isReportState,
@@ -81,6 +82,50 @@ describe("报告行（固定英文）", () => {
     expect(withReportLines(body, undefined)).toBe(body);
     expect(withReportLines(body, { state: "ready", summary: "Done." })).toBe(
       `[report] ready · Done.\n\n${body}`,
+    );
+  });
+});
+
+describe("[#339] question 单槽与报告行", () => {
+  it("给出替换、省略保持、null 清空，与 humanAction 互不影响", () => {
+    const first = foldReport(undefined, {
+      state: "waiting",
+      summary: "ask",
+      humanAction: "Who?",
+      question: "Scope?",
+    });
+    expect(first).toEqual({
+      state: "waiting",
+      summary: "ask",
+      humanAction: "Who?",
+      question: "Scope?",
+    });
+    const kept = foldReport(first, { state: "waiting", summary: "still" });
+    expect(kept.question).toBe("Scope?");
+    const replaced = foldReport(kept, { state: "waiting", summary: "x", question: "Which dir?" });
+    expect(replaced).toMatchObject({ humanAction: "Who?", question: "Which dir?" });
+    const cleared = foldReport(replaced, { state: "ready", summary: "ok", question: null });
+    expect("question" in cleared).toBe(false);
+    expect(cleared.humanAction).toBe("Who?");
+  });
+
+  it("[report]、[needs a person]、[question for you] 的顺序固定", () => {
+    expect(reportLines({ state: "waiting", summary: "s", question: "Q?" })).toEqual([
+      "[report] waiting · s",
+      "[question for you] Q?",
+      QUESTION_RULE,
+    ]);
+    expect(
+      reportLines({ state: "waiting", summary: "s", humanAction: "H?", question: "Q?" }),
+    ).toEqual([
+      "[report] waiting · s",
+      "[needs a person] H?",
+      HUMAN_ACTION_RULE,
+      "[question for you] Q?",
+      QUESTION_RULE,
+    ]);
+    expect(QUESTION_RULE).toBe(
+      "Answer it with task_ctl send (or task with this taskId) if the task or the user's instructions settle it; otherwise relay it to the user verbatim.",
     );
   });
 });

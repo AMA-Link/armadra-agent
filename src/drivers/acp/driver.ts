@@ -24,7 +24,7 @@ import {
   type DriverDeps,
 } from "../base.js";
 import type { CatalogCandidate } from "../catalog.js";
-import { stderrHint, type AgentTransport } from "../process.js";
+import { exitDetail, stderrHint, type AgentTransport } from "../process.js";
 import { TurnCollector, oneLine } from "../turn.js";
 import type {
   AgentDriver,
@@ -424,9 +424,7 @@ class AcpDriverSession implements DriverSession {
         throw new AmaError(
           "agent_exited",
           `${this.agentId} process exited${hint !== "" ? `: ${hint}` : ""}`,
-          {
-            cause: error,
-          },
+          { cause: error, detail: exitDetail(this.transport) },
         );
       });
       const usage = result.usage;

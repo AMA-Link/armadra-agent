@@ -7,6 +7,7 @@
  * 原始事件只在内存里流过，不落盘（§5.4 敏感数据）。
  */
 
+import { parseWorkerMarkers } from "../agents/worker-brief.js";
 import type { SubagentReport } from "../tools/types.js";
 import type { AcpToolKind, DriverEvent, DriverTurnResult } from "./types.js";
 
@@ -152,7 +153,7 @@ export function oneLine(text: string, max = 120): string {
  */
 export function reportFromTurn(
   agent: string,
-  turn: Pick<DriverTurnResult, "stopReason" | "report">,
+  turn: Pick<DriverTurnResult, "stopReason" | "report"> & { finalText?: string },
   timedOut: boolean,
 ): SubagentReport | undefined {
   if (timedOut) return undefined;
@@ -165,6 +166,7 @@ export function reportFromTurn(
     case "max_turn_requests":
       return { state: "blocked", summary: `${agent} hit its turn limit before finishing.` };
     default:
-      return undefined;
+      // [#338] 外部 worker 按标准前缀在末尾写的 `STATUS:` / `QUESTION:` 行；没有标记时与原来相同
+      return turn.finalText === undefined ? undefined : parseWorkerMarkers(turn.finalText);
   }
 }

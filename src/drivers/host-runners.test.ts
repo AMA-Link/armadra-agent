@@ -415,3 +415,21 @@ describe("共享 runner 注册表（#306）：多个模块共用一张表", () =
     expect(context.runners.get("late")).toBeUndefined();
   });
 });
+
+describe("[#338] 宿主 runner 不加 worker 前缀", () => {
+  it("start 收到的 prompt 与协调者给的逐字节相同", async () => {
+    const { handle } = scripted();
+    let seen: string | undefined;
+    const registry = new HostRunnerRegistry({ now: () => 0, log: () => undefined });
+    registry.provide({
+      id: "claude",
+      description: "canvas node",
+      start: async (req: SubagentRunRequest) => {
+        seen = req.prompt;
+        return handle;
+      },
+    });
+    await registry.resolve("claude")!.start(request({ prompt: "raw task" }));
+    expect(seen).toBe("raw task");
+  });
+});

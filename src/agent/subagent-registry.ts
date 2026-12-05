@@ -80,6 +80,7 @@ import {
 import { chooseTaskModel } from "./subagent-model.js";
 import { finishRecord } from "./subagent-finish.js";
 import { DEFAULT_RETAINED, SubagentStore } from "./subagent-store.js";
+import { endInfoOfError } from "../agents/end-reason.js";
 import { startHandle } from "./subagent-handle.js";
 import {
   armLifetime,
@@ -526,8 +527,8 @@ export class SubagentRegistry implements TaskControl {
         signal.removeEventListener("abort", onAbort);
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      return this.finish(record, failed(`Sub-agent failed: ${message}`), signal.aborted);
+      const text = `Sub-agent failed: ${error instanceof Error ? error.message : String(error)}`;
+      return this.finish(record, { ...failed(text), ...endInfoOfError(error) }, signal.aborted);
     } finally {
       if (record.slot === true) {
         record.slot = false;

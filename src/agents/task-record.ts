@@ -295,6 +295,8 @@ export interface TaskRecord {
   firstPrompt?: string;
   /** [#318] 首跑要求只读（工作流 plan 角色）；续聊沿用，随快照持久化。 */
   readOnly?: boolean;
+  /** [#340] 连续以 error / exited / start_failed 结束的次数（熔断用，内存里）。 */
+  failStreak?: number;
 }
 
 export function newRecord(
@@ -343,6 +345,9 @@ export function beginRun(
   };
   if (limits.budgetUsd !== undefined) run.budgetUsd = limits.budgetUsd;
   record.run = run;
+  delete record.info.endReason; // [#340] 按运行划定
+  delete record.info.exitCode;
+  delete record.info.signal;
 }
 
 export interface ProgressSink {

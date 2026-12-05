@@ -26,6 +26,8 @@ import type {
   SubagentStatus,
 } from "../tools/types.js";
 import { defaultSetTimer } from "./base.js";
+import { endInfoOfError } from "../agents/end-reason.js";
+import { buildWorkerBrief } from "../agents/worker-brief.js";
 import { reportFromTurn } from "./turn.js";
 import { buildChildEnv } from "./env.js";
 import { askHuman, clampMode, supportedMode, type ApproveFn } from "./permissions.js";
@@ -293,9 +295,10 @@ class ProcessHandle implements RunnerHandle {
     });
   }
 
-  /** 第一回合。 */
+  /** 第一回合；[#338] 全新的外部任务（非 resume）在任务前加标准 worker 前缀，续聊不加。 */
   begin(): void {
-    this.chain = this.runTurn(this.request.prompt);
+    const { prompt, resume, taskId } = this.request;
+    this.chain = this.runTurn(resume === undefined ? buildWorkerBrief(taskId, prompt) : prompt);
   }
 
   async send(text: string): Promise<void> {
@@ -554,11 +557,14 @@ class ProcessHandle implements RunnerHandle {
           ...failed(`${this.agent} stopped`, this.sessionId, this.runner.id),
           status: "aborted",
         };
-      return failed(
-        `${this.agent} failed: ${(error as Error).message}`,
-        this.sessionId,
-        this.runner.id,
-      );
+      return {
+        ...failed(
+          `${this.agent} failed: ${(error as Error).message}`,
+          this.sessionId,
+          this.runner.id,
+        ),
+        ...endInfoOfError(error), // [#340] agent_exited → exited（带退出码 / 信号），其余 error
+      };
     } finally {
       release?.();
     }

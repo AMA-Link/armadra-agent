@@ -21,7 +21,7 @@ import { AmaError } from "../../errors.js";
 import { createLineReader } from "../../modes/rpc/jsonl.js";
 import { armCancelWatchdog, probeCandidate, spawnOf, type DriverDeps } from "../base.js";
 import type { CatalogCandidate } from "../catalog.js";
-import { stderrHint, type AgentTransport } from "../process.js";
+import { exitDetail, stderrHint, type AgentTransport } from "../process.js";
 import { TurnCollector, oneLine } from "../turn.js";
 import type {
   AgentDriver,
@@ -323,6 +323,7 @@ class ClaudeStreamSession implements DriverSession {
     const error = new AmaError(
       "agent_exited",
       `${this.agentId} process exited${stderrHint(this.transport) !== "" ? `: ${stderrHint(this.transport)}` : ""}`,
+      { detail: exitDetail(this.transport) },
     );
     for (const pending of this.controls.values()) pending.reject(error);
     this.controls.clear();

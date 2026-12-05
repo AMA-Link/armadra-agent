@@ -3,6 +3,7 @@
  * collect 的验证与退回、运行预算、阶段、取消、快照。模型侧模块，不得 import `src/i18n`。
  */
 import { randomUUID } from "node:crypto";
+import { stripEndNote } from "../agents/end-reason.js";
 import {} from "../errors.js";
 import type { SubagentRequest, SubagentResult, SubagentWorkflowRef } from "../tools/types.js";
 import {
@@ -369,11 +370,12 @@ export abstract class RunBase implements WorkflowRunHandle {
   }
 
   protected record(step: WorkflowStepState, r: SubagentResult): void {
+    const text = stripEndNote(r.text); // [#340] 结束说明行不进步骤输出
     this.output.set(step.id, {
-      text: r.text,
+      text,
       ...(r.outputFile === undefined ? {} : { outputFile: r.outputFile }),
     });
-    this.summary.set(step.id, r.report?.summary || firstLine(r.text));
+    this.summary.set(step.id, r.report?.summary || firstLine(text));
     if (r.outputFile !== undefined) step.outputFile = r.outputFile;
   }
 

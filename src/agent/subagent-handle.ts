@@ -5,6 +5,7 @@
  * （session-subagent.ts 的工厂）或外部 / 宿主 runner；启动后记下会话引用并发 `subagent_start`。
  */
 
+import { markStartFailed } from "../agents/end-reason.js";
 import type { SubagentRequest } from "../tools/types.js";
 import type { AgentDefinition } from "../agents/types.js";
 import type { TierName } from "../agents/tier-ladder.js";
@@ -65,21 +66,25 @@ export async function startHandle(
   const { parentTaskId, workflow } = record.info;
   // 请求的档（不是解析结果）：请求显式给的，否则 Agent 定义里的
   const tier: TierName | undefined = request.tier ?? record.agent.tier;
-  const handle: TaskHandle = await runner.start({
-    prompt: request.prompt,
-    cwd: record.cwd,
-    mode: ctx.mode,
-    ...(record.modelRef === undefined ? {} : { model: record.modelRef }),
-    ...(ref !== undefined && record.agent.runner !== "ama" ? { resume: ref.sessionId } : {}),
-    ...(request.budgetUsd === undefined ? {} : { budgetUsd: request.budgetUsd }),
-    taskId: record.info.taskId,
-    ...(parentTaskId === undefined ? {} : { parentTaskId }),
-    depth: record.info.depth ?? 1,
-    ...(tier === undefined ? {} : { tier }),
-    ...(workflow === undefined ? {} : { workflow }),
-    signal,
-    onEvent: (event) => applyRunnerEvent(record, event, ctx.sink()),
-  });
+  const handle: TaskHandle = await runner
+    .start({
+      prompt: request.prompt,
+      cwd: record.cwd,
+      mode: ctx.mode,
+      ...(record.modelRef === undefined ? {} : { model: record.modelRef }),
+      ...(ref !== undefined && record.agent.runner !== "ama" ? { resume: ref.sessionId } : {}),
+      ...(request.budgetUsd === undefined ? {} : { budgetUsd: request.budgetUsd }),
+      taskId: record.info.taskId,
+      ...(parentTaskId === undefined ? {} : { parentTaskId }),
+      depth: record.info.depth ?? 1,
+      ...(tier === undefined ? {} : { tier }),
+      ...(workflow === undefined ? {} : { workflow }),
+      signal,
+      onEvent: (event) => applyRunnerEvent(record, event, ctx.sink()),
+    })
+    .catch((error: unknown) => {
+      throw markStartFailed(error); // [#340] 没起来与回合里出错分开
+    });
   record.handle = handle;
   record.info.sessionRef = {
     runner: record.agent.runner,

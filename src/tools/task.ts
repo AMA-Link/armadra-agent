@@ -215,6 +215,7 @@ export function createTaskTool(_options: TaskToolOptions = {}): ToolDefinition<T
           ...(result.outputFile !== undefined ? { outputFile: result.outputFile } : {}),
           ...(result.context !== undefined ? { context: result.context } : {}),
           ...(result.report !== undefined ? { report: result.report } : {}),
+          ...(result.endReason !== undefined ? { endReason: result.endReason } : {}), // [#340]
           usage: result.usage,
           stopReason: result.stopReason,
         };

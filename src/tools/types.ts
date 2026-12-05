@@ -162,6 +162,8 @@ export interface SubagentReport {
   summary: string;
   /** 只有人能决定的事（问题、选择）；≤ 300 字符。父会话必须原样转给用户，不得代答。 */
   humanAction?: string;
+  /** [#339] 只有协调者（父会话）能定的事；≤ 300 字符。父会话能答就用续聊回答，答不了再转给用户。 */
+  question?: string;
 }
 
 /** [#269] `report` 工具的一次调用（`details.report`）：`humanAction` 给出替换、省略保持、`null` 清空。 */
@@ -169,7 +171,16 @@ export interface SubagentReportUpdate {
   state: SubagentReportState;
   summary: string;
   humanAction?: string | null;
+  /** [#339] 同 `humanAction` 的单槽语义。 */
+  question?: string | null;
 }
+
+/**
+ * [#340] 子任务的结束原因：`reported` 有报告、`unreported` 正常结束没报告、`error` 出错、`exited` 外部进程退出、
+ * `timeout` 超时、`stopped` 被停止、`start_failed` 没起来、`lost` 宿主 runner 无法确认是否仍在运行。
+ */
+export type SubagentEndReason =
+  "reported" | "unreported" | "error" | "exited" | "timeout" | "stopped" | "start_failed" | "lost";
 
 export interface SubagentResult {
   /** 子会话最后一条助手文本。 */
@@ -194,6 +205,11 @@ export interface SubagentResult {
   context?: "fork" | "fresh";
   /** [#269] 这次运行里子 Agent 用 `report` 报告的状态（外部驱动按原生状态映射）；没报告时缺省。 */
   report?: SubagentReport;
+  /** [#340] 结束原因；runner 可以给（外部进程退出、宿主 `lost`），没给由注册表收尾时推出。 */
+  endReason?: SubagentEndReason;
+  /** [#340] `endReason` 为 `exited` 时的退出码 / 信号（拿得到才有）。 */
+  exitCode?: number;
+  signal?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -299,6 +315,10 @@ export interface TaskInfo {
   context?: "fork" | "fresh";
   /** [#269] 最近一次运行的报告（运行开始清空、运行中随 `report` 调用更新）；没报告时缺省。 */
   report?: SubagentReport;
+  /** [#340] 最近一次运行的结束原因（运行开始清空）与退出信息。 */
+  endReason?: SubagentEndReason;
+  exitCode?: number;
+  signal?: string;
   /** [#317] 父任务 id（根层缺省）。 */
   parentTaskId?: string;
   /** 缺省按 1。 */

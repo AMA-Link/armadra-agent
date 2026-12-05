@@ -70,6 +70,35 @@ describe("report 工具", () => {
     expect(r).toMatchObject({ isError: true });
   });
 
+  it("question：与 humanAction 同规则（字符串、null、空串清空、≤ 300）", async () => {
+    expect(parseReportInput({ state: "ready", summary: "ok", question: " Which? " })).toEqual({
+      state: "ready",
+      summary: "ok",
+      question: "Which?",
+    });
+    expect(parseReportInput({ state: "ready", summary: "ok", question: null })).toMatchObject({
+      question: null,
+    });
+    expect(parseReportInput({ state: "ready", summary: "ok", question: " " })).toMatchObject({
+      question: null,
+    });
+    expect(
+      parseReportInput({
+        state: "ready",
+        summary: "ok",
+        question: "x".repeat(REPORT_TEXT_MAX + 1),
+      }),
+    ).toBe(`question must be at most ${REPORT_TEXT_MAX} characters`);
+    expect(
+      parseReportInput({ state: "ready", summary: "ok", question: 1 as unknown as string }),
+    ).toBe("question must be a string or null");
+    const r = await tool.execute(
+      { state: "waiting", summary: "ok", humanAction: "A?", question: "B?" },
+      child(),
+    );
+    expect(r.content).toBe("Recorded: waiting — ok\nHuman action: A?\nQuestion: B?");
+  });
+
   it("schema：state 枚举、summary 必填、humanAction 不写 type（子集不支持可空类型）", () => {
     expect(tool.parameters).toEqual({
       type: "object",
@@ -77,6 +106,7 @@ describe("report 工具", () => {
         state: { type: "string", enum: ["ready", "blocked", "failed", "waiting"] },
         summary: { type: "string" },
         humanAction: {},
+        question: {},
       },
       required: ["state", "summary"],
       additionalProperties: false,
