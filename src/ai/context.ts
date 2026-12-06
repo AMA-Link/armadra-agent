@@ -86,10 +86,16 @@ function filterContent(
   );
 }
 
+const filteredNoImageCache = new WeakMap<ConversationMessage, ConversationMessage>();
+
 function filterMessage(message: ConversationMessage, allowImages: boolean): ConversationMessage {
   if (message.role === "assistant" || allowImages) return message;
+  const cached = filteredNoImageCache.get(message);
+  if (cached !== undefined) return cached;
   const content = filterContent(message.content, allowImages);
-  return content === message.content ? message : { ...message, content };
+  const next = content === message.content ? message : { ...message, content };
+  filteredNoImageCache.set(message, next);
+  return next;
 }
 
 function allowsImages(options: NormalizeOptions | undefined): boolean {

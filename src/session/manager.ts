@@ -24,6 +24,7 @@ import { AMA_VERSION } from "../version.js";
 import { listSessionItems } from "./list.js";
 import { migrateSessionLines } from "./migrate.js";
 import { ImageOffload, editTargets } from "./offload.js";
+import { TextOffload } from "./text-offload.js";
 import {
   acquireLock,
   appendLines,
@@ -81,6 +82,7 @@ export class SessionManager implements SessionManagerApi {
   private closed = false;
   private readonly now: () => Date;
   private readonly images: ImageOffload;
+  private readonly texts: TextOffload;
   private warn: ((message: string) => void) | undefined;
   /** 已知的会话文件字节数（新行的行首偏移）。 */
   private fileBytes = 0;
@@ -93,6 +95,7 @@ export class SessionManager implements SessionManagerApi {
     leafId?: string | null,
     warn?: (message: string) => void,
     images?: ImageOffload,
+    texts?: TextOffload,
   ) {
     this._header = header;
     this.id = header.id;
@@ -106,6 +109,7 @@ export class SessionManager implements SessionManagerApi {
     this.now = now;
     this.warn = warn;
     this.images = images ?? new ImageOffload(warn);
+    this.texts = texts ?? new TextOffload(warn);
   }
 
   private static newHeader(cwd: string, options: SessionManagerOptions, now: Date): SessionHeader {
@@ -154,12 +158,14 @@ export class SessionManager implements SessionManagerApi {
     const lock = acquireLock(file);
     try {
       const images = new ImageOffload(options.warn);
+      const texts = new TextOffload(options.warn);
       const targets = editTargets(file);
       const { lines, bytes } = readSessionLines(file, {
         repair: true,
         onLine: (line, locator) => {
           const entry = line as SessionEntry;
           images.load(entry, locator, targets.has(entry.id));
+          texts.load(file, entry, locator);
         },
       });
       const { header, entries, leafId } = migrateSessionLines(lines, file);
@@ -172,9 +178,10 @@ export class SessionManager implements SessionManagerApi {
         leafId,
         options.warn,
         images,
+        texts,
       );
       manager.fileBytes = bytes ?? 0;
-      manager.syncImages();
+      manager.syncOffloads();
       return manager;
     } catch (error) {
       lock.release();
@@ -227,15 +234,24 @@ export class SessionManager implements SessionManagerApi {
     } as SessionEntry;
     if (this.storage.kind === "file") {
       const written = appendLines(this.storage.file, [entry]);
-      this.images.track(entry, { offset: this.fileBytes, length: written - 1 });
+      const locator = { offset: this.fileBytes, length: written - 1 };
+      this.images.track(entry, locator);
+      this.texts.track(entry, locator);
       this.fileBytes += written;
     }
     this._entries.push(entry);
     this.index.set(entry.id, entry);
     this.leaf = entry.id;
-    if (entry.type === "context_edit" && this.storage.kind === "file") {
-      const target = this.index.get(entry.targetId);
-      if (target !== undefined && this.branch().includes(target)) this.images.offload(target);
+    if (this.storage.kind === "file") {
+      if (entry.type === "context_edit") {
+        const target = this.index.get(entry.targetId);
+        if (target !== undefined && this.branch().includes(target)) {
+          this.images.offload(target);
+          this.texts.offload(this.storage.file, target);
+        }
+      } else if (entry.type === "compaction") {
+        this.syncOffloads();
+      }
     }
     return entry;
   }
@@ -248,30 +264,40 @@ export class SessionManager implements SessionManagerApi {
     if (this.storage.kind === "file") {
       this.fileBytes += appendLines(this.storage.file, [this.leafLine()]);
     }
-    this.syncImages();
+    this.syncOffloads();
   }
 
-  /** 按当前活动分支卸载 / 回读图片（只对已落盘的会话）。 */
-  private syncImages(): void {
-    if (this.storage.kind === "file")
-      this.images.sync(this.storage.file, this.branch(), this.index);
+  /** 按当前活动分支卸载 / 回读图片，并卸载已退出上下文的大文本 toolResult（只对已落盘的会话）。 */
+  private syncOffloads(): void {
+    if (this.storage.kind !== "file") return;
+    const branch = this.branch();
+    this.images.sync(this.storage.file, branch, this.index);
+    this.texts.sync(this.storage.file, branch, this.index);
   }
 
   /** 原文条目（已卸载的从文件回读一份副本）。 */
   private original(entry: SessionEntry): SessionEntry {
-    if (this.storage.kind !== "file" || !this.images.isOffloaded(entry.id)) return entry;
-    return this.images.original(this.storage.file, entry);
+    if (this.storage.kind !== "file") return entry;
+    if (this.images.isOffloaded(entry.id)) return this.images.original(this.storage.file, entry);
+    if (this.texts.isOffloaded(entry.id)) return this.texts.original(this.storage.file, entry);
+    return entry;
   }
 
-  /** 接上（或换掉）告警出口（图片读不回等）；`open()` 期间缓冲的告警随即按序冲出（#183）。 */
+  /** 接上（或换掉）告警出口（图片 / 文本读不回等）；`open()` 期间缓冲的告警随即按序冲出（#183）。 */
   setWarn(warn: (message: string) => void): void {
     this.warn = warn;
     this.images.setWarn(warn);
+    this.texts.setWarn(warn);
   }
 
   /** 已卸载图片的条目数（测试与诊断用）。 */
   offloadedCount(): number {
     return this.images.size;
+  }
+
+  /** 已卸载大文本 toolResult 的条目数（测试与诊断用）。 */
+  offloadedTextCount(): number {
+    return this.texts.size;
   }
 
   private leafLine(): LeafLine {
@@ -357,7 +383,11 @@ export class SessionManager implements SessionManagerApi {
     let offset = 0;
     lengths.forEach((length, i) => {
       const entry = i === 0 ? undefined : this._entries[i - 1];
-      if (entry !== undefined) this.images.track(entry, { offset, length });
+      if (entry !== undefined) {
+        const locator = { offset, length };
+        this.images.track(entry, locator);
+        this.texts.track(entry, locator);
+      }
       offset += length + 1;
     });
     this.fileBytes = offset;
@@ -368,7 +398,7 @@ export class SessionManager implements SessionManagerApi {
       lock = undefined;
     }
     this.storage = { kind: "file", file, lock };
-    this.syncImages();
+    this.syncOffloads();
     return file;
   }
 

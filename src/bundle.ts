@@ -7,14 +7,23 @@
  * 用 `createRequire` 加载，不依赖这里。
  */
 
-import { main } from "./cli/main.js";
+import { AMA_VERSION } from "./version.js";
 
-main(process.argv.slice(2)).then(
-  (code) => {
-    process.exitCode = code;
-  },
-  (error: unknown) => {
-    process.stderr.write(`ama: ${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = 1;
-  },
-);
+const argv = process.argv.slice(2);
+if (argv.length === 1 && (argv[0] === "--version" || argv[0] === "-v")) {
+  process.env["AMA"] = "1";
+  process.env["AI_AGENT"] = "ama";
+  process.stdout.write(`${AMA_VERSION}\n`);
+} else {
+  import("./cli/main.js")
+    .then(({ main }) => main(argv))
+    .then(
+      (code) => {
+        process.exitCode = code;
+      },
+      (error: unknown) => {
+        process.stderr.write(`ama: ${error instanceof Error ? error.message : String(error)}\n`);
+        process.exitCode = 1;
+      },
+    );
+}

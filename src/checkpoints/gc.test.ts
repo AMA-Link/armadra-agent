@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { blobPath, blobUsage, putBlob } from "./blobs.js";
-import { formatBytes, gcBlobs, readSessionRoots, registerSessionRoot } from "./gc.js";
+import {
+  collectBlobRefs,
+  formatBytes,
+  gcBlobs,
+  readSessionRoots,
+  registerSessionRoot,
+} from "./gc.js";
 import { CHECKPOINT_CUSTOM_TYPE, CHECKPOINT_TRACK_CUSTOM_TYPE } from "./types.js";
 
 let root: string;
@@ -87,6 +93,43 @@ describe("gcBlobs", () => {
   it("没有 file-history 目录时什么都不做", async () => {
     const result = await gcBlobs({ dataDir, sessionRoots: [sessions] });
     expect(result).toMatchObject({ removed: [], removedBytes: 0, kept: { blobs: 0, bytes: 0 } });
+  });
+
+  it("流式按行扫描：超长行（> 64 KiB）、CRLF、无尾换行与空文件行为一致", async () => {
+    const h1 = await putBlob(dataDir, Buffer.from("after huge message"));
+    const h2 = await putBlob(dataDir, Buffer.from("inside huge checkpoint"));
+    const h3 = await putBlob(dataDir, Buffer.from("crlf without trailing newline"));
+    const unref = await putBlob(dataDir, Buffer.from("only in huge message"));
+
+    const projDir = join(sessions, "stream");
+    mkdirSync(projDir, { recursive: true });
+    // 包含超长普通消息行（含未引用的 hash，> 80 KiB）+ 超长 checkpoint 行（> 80 KiB）
+    const hugeMsg = JSON.stringify({
+      type: "message",
+      message: { role: "toolResult", content: `${"x".repeat(80_000)} ${unref}` },
+    });
+    const hugeCp = JSON.stringify({
+      type: "custom",
+      customType: CHECKPOINT_CUSTOM_TYPE,
+      data: { padding: "p".repeat(80_000), files: { a: { blob: h1 }, b: { blob: h2 } } },
+    });
+    writeFileSync(join(projDir, "big.jsonl"), `${hugeMsg}\n${hugeCp}\n`);
+
+    // CRLF 且末尾没有换行符
+    const crlfLine = JSON.stringify({
+      type: "custom",
+      customType: CHECKPOINT_TRACK_CUSTOM_TYPE,
+      data: { record: { blob: h3 } },
+    });
+    writeFileSync(join(projDir, "crlf.jsonl"), `{"type":"session"}\r\n${crlfLine}`);
+
+    // 空文件
+    writeFileSync(join(projDir, "empty.jsonl"), "");
+
+    const { refs, sessionFiles } = await collectBlobRefs([sessions, sessions]);
+    expect(sessionFiles).toBe(3);
+    expect([...refs].sort()).toEqual([h1, h2, h3].sort());
+    expect(refs.has(unref)).toBe(false);
   });
 
   it("formatBytes", () => {

@@ -22,8 +22,8 @@ import { AmaError } from "../../errors.js";
 import type { Api, Model, ModelCatalogFile, ModelThinkingLevel } from "../types.js";
 import { CATALOG_SOURCES } from "./catalog-data.js";
 import { THINKING_LEVELS } from "../thinking.js";
-import { modelsDevFields, type ModelsDevIndex } from "./models-dev.js";
-import { builtinSnapshotIndex } from "./models-dev-snapshot.js";
+import { modelsDevFields, type ModelsDevIndex, type ModelsDevModel } from "./models-dev.js";
+import { builtinSnapshotGet } from "./models-dev-snapshot.js";
 
 export type CatalogModel = ModelCatalogFile["models"][number];
 
@@ -180,11 +180,14 @@ export function snapshotRefOf(
   return typeof file.modelsDev === "string" ? `${file.modelsDev}/${entry.id}` : undefined;
 }
 
+type SnapshotLookup = { get(ref: string): ModelsDevModel | undefined };
+const BUILTIN_LOOKUP: SnapshotLookup = { get: builtinSnapshotGet };
+
 /** 快照能给这条目录条目的字段（catalog 口径：不封顶、缺缓存价记 0）。 */
 export function inheritedFields(
   file: Pick<CatalogSourceFile, "modelsDev">,
   entry: Pick<CatalogEntry, "id" | "modelsDev">,
-  index: ModelsDevIndex = builtinSnapshotIndex(),
+  index: SnapshotLookup = BUILTIN_LOOKUP,
 ): Partial<CatalogModel> {
   const ref = snapshotRefOf(file, entry);
   const model = ref !== undefined ? index.get(ref) : undefined;
@@ -292,14 +295,16 @@ function resolveFile(
 ): Resolved {
   const problems: string[] = [];
   const inherited = new Map<string, string[]>();
-  const builtin = builtinSnapshotIndex();
   const models = file.models.map((entry, i) => {
     const path = `$.models[${i}]`;
-    let resolved = resolveCatalogEntry(entry, inheritedFields(file, entry, index ?? builtin));
+    let resolved = resolveCatalogEntry(
+      entry,
+      inheritedFields(file, entry, index ?? BUILTIN_LOOKUP),
+    );
     let found = checkCatalogModel(resolved.model, path);
-    if (found.length > 0 && index !== undefined && index !== builtin) {
+    if (found.length > 0 && index !== undefined) {
       // 用户刷新的数据缺字段（上游改版）：这一条退回内置快照，不让启动失败。
-      resolved = resolveCatalogEntry(entry, inheritedFields(file, entry, builtin));
+      resolved = resolveCatalogEntry(entry, inheritedFields(file, entry, BUILTIN_LOOKUP));
       found = checkCatalogModel(resolved.model, path);
     }
     problems.push(...found);
@@ -320,19 +325,28 @@ export function parseCatalogFile(
 }
 
 const caches = new WeakMap<ModelsDevIndex, Map<string, Resolved>>();
+let defaultCache: Map<string, Resolved> | undefined;
 let lastInherited = new Map<string, readonly string[]>();
 
+function buildResolvedCatalog(index: ModelsDevIndex | undefined): Map<string, Resolved> {
+  const cache = new Map<string, Resolved>();
+  for (const [provider, raw] of Object.entries(CATALOG_SOURCES)) {
+    const source = `catalog/${provider}.json`;
+    const resolved = resolveFile(parseCatalogSource(JSON.parse(raw), source), source, index);
+    cache.set(resolved.file.provider, resolved);
+  }
+  return cache;
+}
+
 function resolvedCatalog(index?: ModelsDevIndex): Map<string, Resolved> {
-  const key = index ?? builtinSnapshotIndex();
-  let cache = caches.get(key);
+  if (index === undefined) {
+    defaultCache ??= buildResolvedCatalog(undefined);
+    return defaultCache;
+  }
+  let cache = caches.get(index);
   if (cache === undefined) {
-    cache = new Map();
-    for (const [provider, raw] of Object.entries(CATALOG_SOURCES)) {
-      const source = `catalog/${provider}.json`;
-      const resolved = resolveFile(parseCatalogSource(JSON.parse(raw), source), source, index);
-      cache.set(resolved.file.provider, resolved);
-    }
-    caches.set(key, cache);
+    cache = buildResolvedCatalog(index);
+    caches.set(index, cache);
   }
   return cache;
 }

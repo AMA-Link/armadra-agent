@@ -11,6 +11,7 @@
 
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { forEachLineSync } from "../session/line-reader.js";
 import { fileHistoryDir, isNotFound, listBlobs } from "./blobs.js";
 import { CHECKPOINT_CUSTOM_TYPE } from "./types.js";
 
@@ -18,6 +19,7 @@ export const GC_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 export const ROOTS_FILE = "roots.json";
 
 const HASH_IN_LINE = /\b[0-9a-f]{64}\b/g;
+const CHECKPOINT_NEEDLE = Buffer.from(CHECKPOINT_CUSTOM_TYPE, "utf8");
 
 function rootsFile(dataDir: string): string {
   return join(fileHistoryDir(dataDir), ROOTS_FILE);
@@ -68,7 +70,7 @@ export interface BlobRefs {
   sessionFiles: number;
 }
 
-/** 标记：会话根目录下全部会话文件引用的 blob。 */
+/** 标记：会话根目录下全部会话文件引用的 blob（按块逐行流式读取，不把整个会话装进内存）。 */
 export async function collectBlobRefs(sessionRoots: readonly string[]): Promise<BlobRefs> {
   const refs = new Set<string>();
   let count = 0;
@@ -78,19 +80,16 @@ export async function collectBlobRefs(sessionRoots: readonly string[]): Promise<
     if (seen.has(abs)) continue;
     seen.add(abs);
     for await (const file of sessionFiles(abs)) {
-      let text: string;
       try {
-        text = await readFile(file, "utf8");
+        forEachLineSync(file, (line) => {
+          if (!line.includes(CHECKPOINT_NEEDLE)) return;
+          for (const match of line.toString("utf8").matchAll(HASH_IN_LINE)) refs.add(match[0]);
+        });
       } catch (error) {
         if (isNotFound(error)) continue; // 扫描期间被移走：移到的位置（trash）也在扫描范围内或已删
         throw error;
       }
       count++;
-      if (!text.includes(CHECKPOINT_CUSTOM_TYPE)) continue;
-      for (const line of text.split("\n")) {
-        if (!line.includes(CHECKPOINT_CUSTOM_TYPE)) continue;
-        for (const match of line.matchAll(HASH_IN_LINE)) refs.add(match[0]);
-      }
     }
   }
   return { refs, sessionFiles: count };

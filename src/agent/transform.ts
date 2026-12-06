@@ -39,6 +39,8 @@ export function branchSummaryText(summary: string): string {
   return `The following is a summary of a branch of this conversation that was left to continue from an earlier point:\n\n<summary>\n${summary}\n</summary>`;
 }
 
+const convertedUserCache = new WeakMap<AgentMessage, Message>();
+
 function toUserMessage(message: AgentMessage): Message | undefined {
   switch (message.role) {
     case "system":
@@ -47,25 +49,38 @@ function toUserMessage(message: AgentMessage): Message | undefined {
     case "toolResult":
       return message;
     case "custom": {
+      const cached = convertedUserCache.get(message);
+      if (cached !== undefined) return cached;
       const user: UserMessage = {
         role: "user",
         content: message.content,
         timestamp: message.timestamp,
       };
+      convertedUserCache.set(message, user);
       return user;
     }
-    case "compactionSummary":
-      return {
+    case "compactionSummary": {
+      const cached = convertedUserCache.get(message);
+      if (cached !== undefined) return cached;
+      const user: UserMessage = {
         role: "user",
         content: compactionSummaryText(message.summary),
         timestamp: message.timestamp,
       };
-    case "branchSummary":
-      return {
+      convertedUserCache.set(message, user);
+      return user;
+    }
+    case "branchSummary": {
+      const cached = convertedUserCache.get(message);
+      if (cached !== undefined) return cached;
+      const user: UserMessage = {
         role: "user",
         content: branchSummaryText(message.summary),
         timestamp: message.timestamp,
       };
+      convertedUserCache.set(message, user);
+      return user;
+    }
     default:
       return undefined;
   }
@@ -102,12 +117,18 @@ function downgradeBlocks(
   const sameModel =
     target === undefined ||
     (message.provider === target.provider && message.model === target.model);
+  let changed = !sameModel;
   const content: AssistantContentBlock[] = [];
   for (const block of message.content) {
     if (block.type === "toolCall") {
       const id = ids.get(local, block.id);
-      if (sameModel) content.push(id === block.id ? block : { ...block, id });
-      else {
+      if (sameModel) {
+        if (id === block.id) content.push(block);
+        else {
+          changed = true;
+          content.push({ ...block, id });
+        }
+      } else {
         const { thoughtSignature: _signature, ...rest } = block;
         content.push({ ...rest, id });
       }
@@ -119,7 +140,7 @@ function downgradeBlocks(
     } else if (sameModel) content.push(block);
     else content.push({ type: "text", text: block.text });
   }
-  return { ...message, content };
+  return changed ? { ...message, content } : message;
 }
 
 export function repairTranscript(

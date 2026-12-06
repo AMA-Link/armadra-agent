@@ -22,7 +22,8 @@
  */
 
 import { contentText, normalizeContext, sanitizeText } from "../context.js";
-import { largeString } from "../json-body.js";
+import { cacheJsonFragment, largeString } from "../json-body.js";
+import { memoByKey, memoSingle, type MemoBox } from "./fragment-cache.js";
 import { clampThinkingLevel, mappedThinkingValue } from "../thinking.js";
 import type {
   AssistantMessage,
@@ -231,16 +232,56 @@ function convertToolResult(model: Model, message: ToolResultMessage): Json {
   return { type: "function_call_output", call_id: message.toolCallId, output };
 }
 
-export function convertResponsesInput(model: Model, messages: readonly Conversation[]): Json[] {
+const userCache = new WeakMap<UserMessage, MemoBox<Json | undefined>>();
+const assistantCache = new WeakMap<AssistantMessage, Map<number, Json[]>>();
+const toolResultCache = new WeakMap<ToolResultMessage, Map<number, Json>>();
+
+function cachedUser(message: UserMessage): Json | undefined {
+  return memoSingle(userCache, message, () => {
+    const converted = convertUser(message);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function cachedAssistant(model: Model, message: AssistantMessage): Json[] {
+  const sameModel =
+    message.provider === model.provider &&
+    message.model === model.id &&
+    message.api === RESPONSES_API;
+  return memoByKey(assistantCache, message, sameModel ? 1 : 0, () => {
+    const items = convertAssistant(model, message);
+    for (const item of items) cacheJsonFragment(item);
+    return items;
+  });
+}
+
+function cachedToolResult(model: Model, message: ToolResultMessage): Json {
+  const variant = model.input.includes("image") ? 1 : 0;
+  return memoByKey(toolResultCache, message, variant, () =>
+    cacheJsonFragment(convertToolResult(model, message)),
+  );
+}
+
+export function convertResponsesInput(
+  model: Model,
+  messages: readonly Conversation[],
+  cachePrefix = true,
+): Json[] {
   const input: Json[] = [];
-  for (const message of messages) {
+  const lastIndex = messages.length - 1;
+  for (let i = 0; i < messages.length; i++) {
+    const message = messages[i];
+    if (!message) continue;
+    const useCache = cachePrefix && i < lastIndex;
     if (message.role === "user") {
-      const converted = convertUser(message);
+      const converted = useCache ? cachedUser(message) : convertUser(message);
       if (converted) input.push(converted);
     } else if (message.role === "assistant") {
-      input.push(...convertAssistant(model, message));
+      input.push(
+        ...(useCache ? cachedAssistant(model, message) : convertAssistant(model, message)),
+      );
     } else {
-      input.push(convertToolResult(model, message));
+      input.push(useCache ? cachedToolResult(model, message) : convertToolResult(model, message));
     }
   }
   return input;
@@ -298,7 +339,11 @@ export function buildResponsesRequest(
   if (normalized.systemPrompt.length > 0) {
     body["instructions"] = sanitizeText(normalized.systemPrompt);
   }
-  body["input"] = convertResponsesInput(model, normalized.messages);
+  body["input"] = convertResponsesInput(
+    model,
+    normalized.messages,
+    options.onPayload === undefined,
+  );
   body["max_output_tokens"] = options.maxTokens ?? model.maxTokens;
   if (compat.supportsStore) {
     body["store"] = false;

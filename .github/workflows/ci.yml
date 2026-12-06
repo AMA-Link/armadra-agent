@@ -180,22 +180,23 @@ jobs:
       # tag 名必须等于 v<package.json version>；协议常量变化要求破坏性版本升级
       - run: pnpm run release:check
       - run: pnpm run build
-      # 双 bundle：ama.cjs 运行时在同目录找 ama-sandbox.cjs（codemode 沙箱入口）
+      # bundle 产物：ama.cjs 运行时在同目录找 ama-sandbox.cjs（Node 沙箱入口）与 quickjs.wasm（QuickJS 引擎）
       - name: pack
         run: |
           mkdir -p release
           cp dist/bundle/ama.cjs release/ama.cjs
           cp dist/bundle/ama-sandbox.cjs release/ama-sandbox.cjs
+          cp dist/bundle/quickjs.wasm release/quickjs.wasm
           pnpm pack --pack-destination release
           mv release/*.tgz release/package.tgz
-          cd release && sha256sum ama.cjs ama-sandbox.cjs package.tgz > SHA256SUMS
+          cd release && sha256sum ama.cjs ama-sandbox.cjs quickjs.wasm package.tgz > SHA256SUMS
       # 先发 GitHub Release 附件，再发 npm（设计 D15 / §14）
       # 同一 tag 偶发重复触发：Release 已存在时改为覆盖上传附件，不让后一次运行失败
       - name: github release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          assets="release/ama.cjs release/ama-sandbox.cjs release/package.tgz release/SHA256SUMS"
+          assets="release/ama.cjs release/ama-sandbox.cjs release/quickjs.wasm release/package.tgz release/SHA256SUMS"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             echo "::notice::Release $GITHUB_REF_NAME 已存在，覆盖上传附件"
             gh release upload "$GITHUB_REF_NAME" $assets --clobber

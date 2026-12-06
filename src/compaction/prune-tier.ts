@@ -18,7 +18,8 @@ import { join } from "node:path";
 import type { ContentBlock } from "../ai/types.js";
 import type { PruneConfig } from "../config/types.js";
 import type { ContextItem } from "../session/projection.js";
-import { estimateContentTokens } from "./estimate.js";
+import { offloadedContentBytes } from "../session/text-offload.js";
+import { estimateMessageTokens } from "./estimate.js";
 
 export const PRUNE_TRIGGER_RATIO = 0.7;
 export const PRUNE_TARGET_RATIO = 0.5;
@@ -142,7 +143,7 @@ function collectCandidates(items: readonly ContextItem[], options: PruneOptions)
     if (item === undefined) continue;
     const { message, entry } = item;
     if (message.role !== "toolResult") continue;
-    const tokens = estimateContentTokens(message.content);
+    const tokens = estimateMessageTokens(message);
     seen++;
     recentTokens += tokens;
     if (seen <= keepResults || recentTokens <= protectTokens) continue;
@@ -157,16 +158,21 @@ function collectCandidates(items: readonly ContextItem[], options: PruneOptions)
 function materialize(candidate: Candidate, outputDir: string | undefined): PrunePlanItem {
   const { message, entry } = candidate.item;
   if (message.role !== "toolResult") throw new Error("not a tool result");
-  const text = contentToText(message.content);
-  const bytes = Buffer.byteLength(text, "utf8");
-  let fullTextPath: string | undefined;
-  if (outputDir !== undefined) {
-    fullTextPath = join(outputDir, `${safeFileStem(message.toolCallId)}.txt`);
+  let fullTextPath: string | undefined =
+    outputDir === undefined
+      ? undefined
+      : join(outputDir, `${safeFileStem(message.toolCallId)}.txt`);
+  const needsWrite = fullTextPath !== undefined && !existsSync(fullTextPath);
+  let bytes: number;
+  if (!needsWrite) {
+    const known = offloadedContentBytes(message);
+    bytes = known ?? Buffer.byteLength(contentToText(message.content), "utf8");
+  } else {
+    const text = contentToText(message.content);
+    bytes = Buffer.byteLength(text, "utf8");
     try {
-      if (!existsSync(fullTextPath)) {
-        mkdirSync(outputDir, { recursive: true });
-        writeFileSync(fullTextPath, text, "utf8");
-      }
+      mkdirSync(outputDir as string, { recursive: true });
+      writeFileSync(fullTextPath as string, text, "utf8");
     } catch {
       fullTextPath = undefined;
     }
