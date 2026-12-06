@@ -40,6 +40,7 @@ function parse<T>(id: string): T {
 
 let meta: SnapshotMeta | undefined;
 let list: SnapshotList | undefined;
+const parsedProviders = new Map<string, ModelsDevProvider>();
 let data: ModelsDevData | undefined;
 let index: ModelsDevIndex | undefined;
 
@@ -51,6 +52,34 @@ export function snapshotMeta(): SnapshotMeta {
 export function snapshotList(): SnapshotList {
   list ??= parse<SnapshotList>("_providers");
   return list;
+}
+
+/** 按需解析单家内置快照供应商（避免启动时解析未用到的供应商 JSON）。 */
+export function builtinSnapshotProvider(id: string): ModelsDevProvider | undefined {
+  const cached = parsedProviders.get(id);
+  if (cached !== undefined) return cached;
+  if (id.startsWith("_") || MODELS_DEV_SOURCES[id] === undefined) return undefined;
+  const provider = fromSnapshotFile(parse(id));
+  parsedProviders.set(id, provider);
+  return provider;
+}
+
+/** 按 `provider/model` 惰性查询内置快照条目（只解析涉及到的那一家供应商）。 */
+export function builtinSnapshotGet(ref: string): ModelsDevModel | undefined {
+  const slash = ref.indexOf("/");
+  if (slash <= 0) return undefined;
+  // 与 ModelsDevIndex.get 一致：整个 ref 不分大小写
+  const providerId = ref.slice(0, slash).toLowerCase();
+  const modelId = ref.slice(slash + 1);
+  const provider = builtinSnapshotProvider(providerId);
+  if (provider === undefined) return undefined;
+  const exact = provider.models[modelId];
+  if (exact !== undefined) return exact;
+  const lower = modelId.toLowerCase();
+  for (const [key, model] of Object.entries(provider.models)) {
+    if (key.toLowerCase() === lower) return model;
+  }
+  return undefined;
 }
 
 /** 文件形状（模型不带 id）→ 运行时形状（补 id）。 */
@@ -80,11 +109,13 @@ export function toSnapshotFile(provider: ModelsDevProvider): unknown {
   return { ...provider, models };
 }
 
-/** 内置快照（同一进程只解析一次；调用方不得修改）。 */
+/** 内置快照（同一进程只解析一次；复用已按需解析的供应商；调用方不得修改）。 */
 export function builtinSnapshot(): ModelsDevData {
   if (data === undefined) {
     const out: ModelsDevData = {};
-    for (const id of snapshotList().providers) out[id] = fromSnapshotFile(parse(id));
+    for (const id of snapshotList().providers) {
+      out[id] = builtinSnapshotProvider(id) ?? fromSnapshotFile(parse(id));
+    }
     data = out;
   }
   return data;

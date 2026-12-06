@@ -49,7 +49,7 @@ ama --version
 ```
 
 Each [release](https://github.com/AMA-Link/armadra-agent/releases) also ships a single-file build (`ama.cjs` plus the
-codemode sandbox entry `ama-sandbox.cjs`, kept in the same directory) and `package.tgz` for offline installs.
+codemode sandbox entry `ama-sandbox.cjs` and the QuickJS engine `quickjs.wasm`, all three kept in the same directory) and `package.tgz` for offline installs.
 
 ## Connect a model
 

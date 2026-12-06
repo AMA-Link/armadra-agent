@@ -49,8 +49,10 @@ export function internImage(block: ImageBlock, hash?: string): ImageBlock {
 export function internSessionImages(entries: readonly ImageCarrier[]): number {
   let replaced = 0;
   for (const entry of entries) {
-    const message = entry.type === "message" ? (entry.message as { content?: unknown }) : undefined;
-    const content = message?.content;
+    if (entry.type !== "message" || entry.message === undefined) continue;
+    const desc = Object.getOwnPropertyDescriptor(entry.message, "content");
+    if (desc?.get !== undefined) continue;
+    const content = desc?.value;
     if (!Array.isArray(content)) continue;
     for (let i = 0; i < content.length; i++) {
       const block = content[i] as Partial<ImageBlock> | null;

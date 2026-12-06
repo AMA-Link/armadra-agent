@@ -48,7 +48,8 @@ import {
   resolveCacheRetention,
   resolvePromptCacheCompat,
 } from "./cache-params.js";
-import { largeString } from "../json-body.js";
+import { cacheJsonFragment, largeString } from "../json-body.js";
+import { memoByKey, memoSingle, type MemoBox } from "./fragment-cache.js";
 import { detectCompat } from "./openai-compat.js";
 
 type Json = Record<string, unknown>;
@@ -128,29 +129,87 @@ function convertAssistant(
   return out;
 }
 
+const userCache = new WeakMap<UserMessage, MemoBox<Json | undefined>>();
+const assistantCache = new WeakMap<AssistantMessage, Map<number, Json | undefined>>();
+const toolResultCache = new WeakMap<
+  ToolResultMessage,
+  Map<number, { message: Json; images: Json[] }>
+>();
+
+function cachedUser(message: UserMessage): Json | undefined {
+  return memoSingle(userCache, message, () => {
+    const converted = convertUser(message);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function cachedAssistant(
+  model: Model,
+  message: AssistantMessage,
+  compat: OpenAICompletionsCompat,
+): Json | undefined {
+  const variant =
+    (model.provider === "openai" ? 1 : 0) |
+    (compat.requiresReasoningContentOnAssistantMessages && model.reasoning ? 2 : 0);
+  return memoByKey(assistantCache, message, variant, () => {
+    const converted = convertAssistant(model, message, compat);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function convertSingleToolResult(
+  model: Model,
+  result: ToolResultMessage,
+  compat: OpenAICompletionsCompat,
+): { message: Json; images: Json[] } {
+  const text = contentText(result.content);
+  const blocks = typeof result.content === "string" ? [] : result.content;
+  const hasImages = blocks.some((b) => b.type === "image");
+  const message: Json = {
+    role: "tool",
+    tool_call_id: normalizeCallId(model, result.toolCallId),
+    content: sanitizeText(
+      text.length > 0 ? text : hasImages ? "(see attached image)" : "(no output)",
+    ),
+  };
+  if (compat.requiresToolResultName) message["name"] = result.toolName;
+  const images: Json[] = [];
+  if (hasImages && model.input.includes("image")) {
+    for (const block of blocks) if (block.type === "image") images.push(imagePart(block));
+  }
+  return { message, images };
+}
+
+function cachedToolResult(
+  model: Model,
+  result: ToolResultMessage,
+  compat: OpenAICompletionsCompat,
+): { message: Json; images: Json[] } {
+  const variant =
+    (model.provider === "openai" ? 1 : 0) |
+    (compat.requiresToolResultName ? 2 : 0) |
+    (model.input.includes("image") ? 4 : 0);
+  return memoByKey(toolResultCache, result, variant, () => {
+    const converted = convertSingleToolResult(model, result, compat);
+    cacheJsonFragment(converted.message);
+    for (const img of converted.images) cacheJsonFragment(img);
+    return converted;
+  });
+}
+
 function convertToolResults(
   model: Model,
-  results: ToolResultMessage[],
+  results: { message: ToolResultMessage; cacheable: boolean }[],
   compat: OpenAICompletionsCompat,
 ): { messages: Json[]; images: Json[] } {
   const messages: Json[] = [];
   const images: Json[] = [];
-  for (const result of results) {
-    const text = contentText(result.content);
-    const blocks = typeof result.content === "string" ? [] : result.content;
-    const hasImages = blocks.some((b) => b.type === "image");
-    const message: Json = {
-      role: "tool",
-      tool_call_id: normalizeCallId(model, result.toolCallId),
-      content: sanitizeText(
-        text.length > 0 ? text : hasImages ? "(see attached image)" : "(no output)",
-      ),
-    };
-    if (compat.requiresToolResultName) message["name"] = result.toolName;
-    messages.push(message);
-    if (hasImages && model.input.includes("image")) {
-      for (const block of blocks) if (block.type === "image") images.push(imagePart(block));
-    }
+  for (const { message: result, cacheable } of results) {
+    const converted = cacheable
+      ? cachedToolResult(model, result, compat)
+      : convertSingleToolResult(model, result, compat);
+    messages.push(converted.message);
+    if (converted.images.length > 0) images.push(...converted.images);
   }
   return { messages, images };
 }
@@ -161,8 +220,10 @@ export function convertMessages(
   compat: OpenAICompletionsCompat,
   instructionRole: "system" | "developer",
   updates: readonly InlineSystemUpdate[] = [],
+  cachePrefix = true,
 ): Json[] {
   const out: Json[] = [];
+  const lastIndex = messages.length - 1;
   let afterToolResult = false;
   const flushUpdates = (index: number): void => {
     for (const update of updates) {
@@ -174,8 +235,14 @@ export function convertMessages(
     const message = messages[i];
     if (!message) continue;
     if (message.role === "toolResult") {
-      const batch: ToolResultMessage[] = [];
-      while (messages[i]?.role === "toolResult") batch.push(messages[i++] as ToolResultMessage);
+      const batch: { message: ToolResultMessage; cacheable: boolean }[] = [];
+      while (messages[i]?.role === "toolResult") {
+        batch.push({
+          message: messages[i] as ToolResultMessage,
+          cacheable: cachePrefix && i < lastIndex,
+        });
+        i++;
+      }
       i--;
       const converted = convertToolResults(model, batch, compat);
       out.push(...converted.messages);
@@ -192,15 +259,18 @@ export function convertMessages(
       }
       continue;
     }
+    const useCache = cachePrefix && i < lastIndex;
     if (message.role === "user") {
-      const converted = convertUser(message);
+      const converted = useCache ? cachedUser(message) : convertUser(message);
       if (!converted) continue;
       if (afterToolResult && compat.requiresAssistantAfterToolResult) {
         out.push({ role: "assistant", content: ASSISTANT_BRIDGE_TEXT });
       }
       out.push(converted);
     } else {
-      const converted = convertAssistant(model, message, compat);
+      const converted = useCache
+        ? cachedAssistant(model, message, compat)
+        : convertAssistant(model, message, compat);
       if (converted) out.push(converted);
     }
     afterToolResult = false;
@@ -231,17 +301,24 @@ function convertTools(tools: readonly ToolDecl[], compat: OpenAICompletionsCompa
   });
 }
 
-function addCacheControlToText(message: Json, cacheControl: Json): boolean {
+function addCacheControlToText(messages: Json[], index: number, cacheControl: Json): boolean {
+  const message = messages[index];
+  if (!message) return false;
   const content = message["content"];
   if (typeof content === "string" && content.length > 0) {
-    message["content"] = [{ type: "text", text: content, cache_control: cacheControl }];
+    messages[index] = {
+      ...message,
+      content: [{ type: "text", text: content, cache_control: cacheControl }],
+    };
     return true;
   }
   if (!Array.isArray(content)) return false;
   for (let i = content.length - 1; i >= 0; i--) {
     const part = content[i] as Json;
     if (part["type"] === "text") {
-      part["cache_control"] = cacheControl;
+      const nextContent = [...content];
+      nextContent[i] = { ...part, cache_control: cacheControl };
+      messages[index] = { ...message, content: nextContent };
       return true;
     }
   }
@@ -253,14 +330,14 @@ function applyAnthropicCache(
   tools: Json[] | undefined,
   cacheControl: Json,
 ): void {
-  const system = messages.find((m) => m["role"] === "system" || m["role"] === "developer");
-  if (system) addCacheControlToText(system, cacheControl);
+  const sysIndex = messages.findIndex((m) => m["role"] === "system" || m["role"] === "developer");
+  if (sysIndex >= 0) addCacheControlToText(messages, sysIndex, cacheControl);
   const lastTool = tools?.[tools.length - 1];
   if (lastTool) lastTool["cache_control"] = cacheControl;
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i];
     if (message && (message["role"] === "user" || message["role"] === "tool")) {
-      if (addCacheControlToText(message, cacheControl)) return;
+      if (addCacheControlToText(messages, i, cacheControl)) return;
     }
   }
 }
@@ -335,7 +412,14 @@ export function buildOpenAIRequest(
     messages.push({ role, content: sanitizeText(normalized.systemPrompt) });
   }
   messages.push(
-    ...convertMessages(model, normalized.messages, compat, role, normalized.systemUpdates),
+    ...convertMessages(
+      model,
+      normalized.messages,
+      compat,
+      role,
+      normalized.systemUpdates,
+      options.onPayload === undefined,
+    ),
   );
   const maxTokens = options.maxTokens ?? model.maxTokens;
   const level = clampThinkingLevel(model, options.thinkingLevel ?? "off");

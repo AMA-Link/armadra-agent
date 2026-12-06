@@ -21,6 +21,7 @@ import type {
   SystemMessage,
   ToolDecl,
 } from "../ai/types.js";
+import { cloneToolResultWithoutContent } from "./text-offload.js";
 import type { AgentMessage, CompactionEntry, ContextEditEntry, SessionEntry } from "./types.js";
 
 export interface ContextItem {
@@ -120,9 +121,10 @@ export function collectContextEdits(
 export function applyReplacement(message: AgentMessage, text: string): AgentMessage {
   switch (message.role) {
     case "user":
-    case "toolResult":
     case "custom":
       return { ...message, content: text };
+    case "toolResult":
+      return cloneToolResultWithoutContent(message, text);
     case "assistant": {
       const replaced: AssistantMessage = { ...message, content: [{ type: "text", text }] };
       return replaced;

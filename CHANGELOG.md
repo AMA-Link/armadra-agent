@@ -5,6 +5,13 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 > This file is in English starting with 0.6.0. Release notes for 0.1 through 0.5.1 are in Chinese in
 > [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md). New entries go into both files.
 
+## Unreleased
+
+### Changed
+
+- **Single-file build and cold start**: `ama.cjs` is minified to about half its size and no longer inlines `quickjs.wasm`; QuickJS codemode reads it on first use from the same directory (or `assets/quickjs/` in the npm package). Releases ship `quickjs.wasm` as an extra asset, so a single-file install keeps `ama.cjs`, `ama-sandbox.cjs` and `quickjs.wasm` in one directory. `--version` / `--help` skip the TUI and model catalog setup; the built-in models.dev snapshot is parsed per provider on demand.
+- **Long-session memory**: after resume and compaction, persisted `toolResult` text of 32K or more is read back from the session file on demand; what the model and exports see is unchanged. Checkpoint GC scans session files line by line. Request bodies reuse serialized fragments of unchanged history messages, keeping prompt caching byte-identical.
+
 ## 0.26.0 (2026-12-06)
 
 ### Added

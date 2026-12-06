@@ -120,7 +120,7 @@
 
 QuickJS 引擎：
 
-- 零依赖：引擎是随包分发的一个 wasm 文件（`assets/quickjs/`，`ama.cjs` 里内联），用 `WebAssembly` 与 `node:worker_threads` 自己驱动；来源、版本与哈希见该目录的 README。
+- 零依赖：引擎是随包分发的一个 wasm 文件（`assets/quickjs/`；单文件包不内联，首次运行时读同目录的 `quickjs.wasm`，所以 `ama.cjs`、`ama-sandbox.cjs` 与 `quickjs.wasm` 要放在同一目录），用 `WebAssembly` 与 `node:worker_threads` 自己驱动；来源、版本与哈希见该目录的 README。
 - 隔离：VM 里没有 `require`、`import`、`process`、`fetch`、定时器、文件与网络；WASI 只给时钟与随机数，stdout / stderr 丢弃；与外界只有一个宿主函数，脚本只能经 `tools.*` 触达外界，所以 `codemode` 是 `read` 类，每次内层调用仍逐个过权限管线。内建对象在脚本运行前冻结（Error 原型除外，子类里 `this.name = …` 要能赋值）；`eval` / `new Function` 留在 VM 内，拿不到宿主。
 - 期限：脚本总超时与外层 abort 先写共享的中断标志（空转的 `while (true) {}`、`while (true) await null` 都会被打断），随后 `worker.terminate()`。
 - 内存：`codemode.maxHeapMb`（缺省 256 MB，0 不设上限）限制 QuickJS 堆，超出时与 node 引擎同一条脚本错误。

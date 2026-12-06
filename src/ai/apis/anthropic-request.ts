@@ -18,7 +18,8 @@
  */
 
 import { contentText, normalizeContext, sanitizeText } from "../context.js";
-import { largeString } from "../json-body.js";
+import { cacheJsonFragment, largeString } from "../json-body.js";
+import { memoSingle, type MemoBox } from "./fragment-cache.js";
 import {
   budgetedMaxTokens,
   clampThinkingLevel,
@@ -175,24 +176,59 @@ function convertToolResult(message: ToolResultMessage): Json {
   };
 }
 
+const userCache = new WeakMap<UserMessage, MemoBox<Json | undefined>>();
+const assistantCache = new WeakMap<AssistantMessage, MemoBox<Json | undefined>>();
+const toolResultCache = new WeakMap<ToolResultMessage, MemoBox<Json>>();
+
+function cachedUser(message: UserMessage): Json | undefined {
+  return memoSingle(userCache, message, () => {
+    const converted = convertUser(message);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function cachedAssistant(message: AssistantMessage): Json | undefined {
+  return memoSingle(assistantCache, message, () => {
+    const converted = convertAssistant(message);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function cachedToolResult(message: ToolResultMessage): Json {
+  return memoSingle(toolResultCache, message, () => cacheJsonFragment(convertToolResult(message)));
+}
+
 export function convertMessages(
   messages: readonly (UserMessage | AssistantMessage | ToolResultMessage)[],
+  cachePrefix = true,
 ): Json[] {
   const out: Json[] = [];
+  const lastIndex = messages.length - 1;
   for (let i = 0; i < messages.length; i++) {
     const message = messages[i];
     if (!message) continue;
     if (message.role === "toolResult") {
       const results: Json[] = [];
       while (i < messages.length && messages[i]?.role === "toolResult") {
-        results.push(convertToolResult(messages[i] as ToolResultMessage));
+        const current = messages[i] as ToolResultMessage;
+        results.push(
+          cachePrefix && i < lastIndex ? cachedToolResult(current) : convertToolResult(current),
+        );
         i++;
       }
       i--;
       out.push({ role: "user", content: results });
       continue;
     }
-    const converted = message.role === "user" ? convertUser(message) : convertAssistant(message);
+    const useCache = cachePrefix && i < lastIndex;
+    const converted =
+      message.role === "user"
+        ? useCache
+          ? cachedUser(message)
+          : convertUser(message)
+        : useCache
+          ? cachedAssistant(message)
+          : convertAssistant(message);
     if (converted) out.push(converted);
   }
   return out;
@@ -206,7 +242,7 @@ function convertTools(tools: readonly ToolDecl[]): Json[] {
   }));
 }
 
-/** 在从后数第 `skip + 1` 条 user 消息的最后一个块上打断点；返回是否打上。 */
+/** 在从后数第 `skip + 1` 条 user 消息的最后一个块上打断点（浅拷贝，不改缓存对象）；返回是否打上。 */
 function markLastUser(messages: Json[], cacheControl: Json, skip = 0): boolean {
   let remaining = skip;
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -215,12 +251,19 @@ function markLastUser(messages: Json[], cacheControl: Json, skip = 0): boolean {
     if (remaining-- > 0) continue;
     const content = message["content"];
     if (typeof content === "string") {
-      message["content"] = [{ type: "text", text: content, cache_control: cacheControl }];
+      messages[i] = {
+        ...message,
+        content: [{ type: "text", text: content, cache_control: cacheControl }],
+      };
       return true;
     }
     if (Array.isArray(content) && content.length > 0) {
-      const last = content[content.length - 1] as Json;
-      last["cache_control"] = cacheControl;
+      const nextContent = [...content];
+      nextContent[nextContent.length - 1] = {
+        ...(nextContent[nextContent.length - 1] as Json),
+        cache_control: cacheControl,
+      };
+      messages[i] = { ...message, content: nextContent };
       return true;
     }
     return false;
@@ -277,7 +320,7 @@ export function buildAnthropicRequest(
   const retention = effectiveRetention(resolveCacheRetention(options.cacheRetention), cacheCompat);
   // sendCacheControl:false（端点忽略 cache_control，如 DeepSeek）：不打断点
   const cacheControl = compat.sendCacheControl === false ? undefined : cacheControlFor(retention);
-  const messages = convertMessages(normalized.messages);
+  const messages = convertMessages(normalized.messages, options.onPayload === undefined);
   const level = clampThinkingLevel(model, options.thinkingLevel ?? "off");
   const betas: string[] = [];
   const body: Json = {

@@ -4,6 +4,13 @@
 
 > 从 0.6.0 起 [CHANGELOG.md](CHANGELOG.md) 为英文，本文件保留中文记录（0.1–0.5.1 的完整历史在此）。新条目两份都要加。
 
+## 未发布
+
+### 变更
+
+- **单文件包与冷启动**：`ama.cjs` 压缩后约小一半，`quickjs.wasm` 不再内联，首次运行 QuickJS codemode 时从同目录（或 npm 包的 `assets/quickjs/`）读取；Release 多一个 `quickjs.wasm` 资产，单文件安装要把 `ama.cjs`、`ama-sandbox.cjs`、`quickjs.wasm` 放在同一目录。`--version` / `--help` 跳过 TUI 与模型目录初始化；内置 models.dev 快照按供应商懒解析。
+- **长会话内存**：恢复会话与压缩后，已落盘的 32K 以上 `toolResult` 文本改为按需从会话文件回读，发给模型与导出的内容不变；Checkpoint GC 改为逐行扫描会话文件。请求体复用未变历史消息的序列化片段，提示缓存逐字节一致。
+
 ## 0.26.0（2026-12-06）
 
 ### 新增

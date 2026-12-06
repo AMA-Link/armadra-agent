@@ -39,7 +39,9 @@ function isImage(block: unknown): block is ImageBlock {
 
 function contentOf(entry: SessionEntry): unknown[] | undefined {
   if (entry.type !== "message") return undefined;
-  const content = (entry.message as { content?: unknown }).content;
+  const desc = Object.getOwnPropertyDescriptor(entry.message, "content");
+  if (desc?.get !== undefined) return undefined;
+  const content = desc?.value;
   return Array.isArray(content) ? content : undefined;
 }
 

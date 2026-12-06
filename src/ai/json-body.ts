@@ -44,6 +44,28 @@ const isShortPlain = (value: string): boolean => JSON.stringify(value).length ==
 /** `isPlain` 的调用次数（测试用：同一块图片第二次序列化不应再扫）。 */
 export const plainScans = { count: 0 };
 
+/** 不可变 JSON 片段缓存的命中次数（测试与诊断用）。 */
+export const fragmentHits = { count: 0 };
+
+interface CachedFragment {
+  readonly parts: readonly string[];
+  readonly bytes: number;
+  readonly hasLarge: boolean;
+}
+
+/**
+ * 不可变历史消息片段的序列化缓存：键是请求体里身份稳定的转换结果对象，值首次序列化时按片段路径
+ * 编码一次并记住 UTF-8 字节数（内含 LargeString 图片仍按引用共享，不拷贝 base64）；之后跨回合复用。
+ * WeakMap 随源消息退出上下文自动回收。约定：标记后的对象不得再被就地修改。
+ */
+const fragmentCache = new WeakMap<object, CachedFragment | null>();
+
+/** 标记对象为不可变 JSON 片段（跨回合缓存其序列化结果），原样返回。 */
+export function cacheJsonFragment<T extends object>(value: T): T {
+  if (!fragmentCache.has(value)) fragmentCache.set(value, null);
+  return value;
+}
+
 /**
  * 请求体里的大字符串叶子 `prefix + text`（data URL 或裸 base64），用来代替模板串拼接：拼接得到的
  * cons string 在每次序列化时都会被扁平化成一份新的整图字符串。片段路径直接写 `prefix` 与 `text`
@@ -103,19 +125,73 @@ function isContainer(value: unknown): value is Container {
   return proto === Object.prototype || proto === null;
 }
 
-/** 收集含大字符串的容器（片段路径只深入这些容器）；返回 `value` 本身是否含大字符串。 */
-function collectLarge(value: unknown, marked: Set<Container>, depth: number): boolean {
-  if (isLargeString(value)) return true;
-  if (value instanceof LargeString) return value.text.length >= LARGE_STRING_BYTES;
+interface CollectState {
+  hasLarge: boolean;
+  hasCached: boolean;
+}
+
+/** 计算并缓存单个不可变片段的编码结果（复用同一片段序列化逻辑，保证与原生逐字节相同）。 */
+function resolveFragment(value: object): CachedFragment {
+  const hit = fragmentCache.get(value);
+  if (hit !== undefined && hit !== null) {
+    fragmentHits.count++;
+    return hit;
+  }
+  const marked = new Set<Container>();
+  const state: CollectState = { hasLarge: false, hasCached: false };
+  collectLarge(value, marked, 0, state, value);
+  const out = new Pieces();
+  if (state.hasLarge || state.hasCached) {
+    writeEntry("", value, marked, out, "", 0, value);
+  } else {
+    const text = nativeValue("", value);
+    if (text !== undefined) out.text(text);
+  }
+  const parts = out.finish();
+  const entry: CachedFragment = { parts, bytes: out.bytes, hasLarge: state.hasLarge };
+  fragmentCache.set(value, entry);
+  return entry;
+}
+
+/** 收集含大字符串或缓存片段的容器（片段路径只深入这些容器）；返回 `value` 本身是否需要片段路径。 */
+function collectLarge(
+  value: unknown,
+  marked: Set<Container>,
+  depth: number,
+  state: CollectState,
+  skipFragment?: object,
+): boolean {
+  if (isLargeString(value)) {
+    state.hasLarge = true;
+    return true;
+  }
+  if (value instanceof LargeString) {
+    if (value.text.length >= LARGE_STRING_BYTES) {
+      state.hasLarge = true;
+      return true;
+    }
+    return false;
+  }
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    value !== skipFragment &&
+    fragmentCache.has(value)
+  ) {
+    const cached = resolveFragment(value);
+    state.hasCached = true;
+    if (cached.hasLarge) state.hasLarge = true;
+    return true;
+  }
   if (depth >= MAX_DEPTH || !isContainer(value)) return false;
   let found = false;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      if (collectLarge(value[i], marked, depth + 1)) found = true;
+      if (collectLarge(value[i], marked, depth + 1, state, skipFragment)) found = true;
     }
   } else {
     for (const key of Object.keys(value)) {
-      if (collectLarge(value[key], marked, depth + 1)) found = true;
+      if (collectLarge(value[key], marked, depth + 1, state, skipFragment)) found = true;
     }
   }
   if (found) marked.add(value);
@@ -152,6 +228,17 @@ class Pieces {
     this.pending = '"';
   }
 
+  /** 追加已预编码的不可变片段（不拷贝大字符串；`bytes` 已知时不再数一遍）。 */
+  fragment(parts: readonly string[], bytes: number): void {
+    if (this.pending.length > 0) {
+      this.parts.push(this.pending);
+      this.bytes += Buffer.byteLength(this.pending, "utf8");
+      this.pending = "";
+    }
+    for (const part of parts) this.parts.push(part);
+    this.bytes += bytes;
+  }
+
   finish(): string[] {
     if (this.pending.length > 0) {
       this.parts.push(this.pending);
@@ -170,6 +257,7 @@ function writeEntry(
   out: Pieces,
   prefix: string,
   depth: number,
+  skipFragment?: object,
 ): boolean {
   if (isLargeString(value)) {
     if (isPlain(value)) {
@@ -187,10 +275,23 @@ function writeEntry(
     else out.text(JSON.stringify(value.toJSON())); // 需要转义：交给原生
     return true;
   }
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    value !== skipFragment &&
+    fragmentCache.has(value)
+  ) {
+    const cached = fragmentCache.get(value);
+    if (cached !== undefined && cached !== null) {
+      out.text(prefix);
+      out.fragment(cached.parts, cached.bytes);
+      return true;
+    }
+  }
   // 深度与 collectLarge 一致；有环时越过上限交给原生，由它抛 TypeError
   if (depth < MAX_DEPTH && isContainer(value) && marked.has(value)) {
     out.text(prefix);
-    writeContainer(value, marked, out, depth);
+    writeContainer(value, marked, out, depth, skipFragment);
     return true;
   }
   const text = nativeValue(key, value);
@@ -204,12 +305,13 @@ function writeContainer(
   marked: Set<Container>,
   out: Pieces,
   depth: number,
+  skipFragment?: object,
 ): void {
   if (Array.isArray(value)) {
     out.text("[");
     for (let i = 0; i < value.length; i++) {
       const prefix = i > 0 ? "," : "";
-      if (!writeEntry(String(i), value[i], marked, out, prefix, depth + 1))
+      if (!writeEntry(String(i), value[i], marked, out, prefix, depth + 1, skipFragment))
         out.text(`${prefix}null`);
     }
     out.text("]");
@@ -219,22 +321,25 @@ function writeContainer(
   let first = true;
   for (const key of Object.keys(value)) {
     const prefix = `${first ? "" : ","}${JSON.stringify(key)}:`;
-    if (writeEntry(key, value[key], marked, out, prefix, depth + 1)) first = false;
+    if (writeEntry(key, value[key], marked, out, prefix, depth + 1, skipFragment)) first = false;
   }
   out.text("}");
 }
 
 /**
- * 含大字符串时按顺序给出各片段（拼起来就是 `JSON.stringify(body)`）与 UTF-8 总字节数；
+ * 含大字符串或缓存片段时按顺序给出各片段（拼起来就是 `JSON.stringify(body)`）与 UTF-8 总字节数；
  * 不含时返回 undefined（调用方照旧走原生）。
  */
-function jsonParts(body: unknown): { parts: string[]; length: number } | undefined {
+function jsonParts(
+  body: unknown,
+): { parts: string[]; length: number; hasLarge: boolean } | undefined {
   const marked = new Set<Container>();
-  if (!collectLarge(body, marked, 0)) return undefined;
+  const state: CollectState = { hasLarge: false, hasCached: false };
+  if (!collectLarge(body, marked, 0, state)) return undefined;
   const out = new Pieces();
   writeEntry("", body, marked, out, "", 0); // 顶层：键为 ""，与原生调用 toJSON 的键相同
   const parts = out.finish();
-  return { parts, length: out.bytes };
+  return { parts, length: out.bytes, hasLarge: state.hasLarge };
 }
 
 /** 与 `Buffer.from(JSON.stringify(body), "utf8")` 逐字节相同；大字符串不经中间字符串。 */
@@ -273,6 +378,9 @@ export const STREAM_CHUNK_CHARS = 256 * 1024;
 export function jsonFetchBody(body: unknown): JsonFetchBody {
   const split = jsonParts(body);
   if (split === undefined) return { body: JSON.stringify(body) };
+  if (!split.hasLarge && split.length < LARGE_STRING_BYTES) {
+    return { body: split.parts.join("") };
+  }
   const { parts } = split;
   let next = 0;
   let offset = 0; // 当前片段已发出的码元数
@@ -281,6 +389,19 @@ export function jsonFetchBody(body: unknown): JsonFetchBody {
       const part = parts[next];
       if (part === undefined) {
         controller.close();
+        return;
+      }
+      // 合并连续小片段（≤ LARGE_STRING_BYTES），减少 300 步长会话里的 pull 次数与小 Buffer 分配
+      if (offset === 0 && part.length < LARGE_STRING_BYTES) {
+        let batch = part;
+        parts[next++] = "";
+        while (next < parts.length) {
+          const peek = parts[next] as string;
+          if (batch.length + peek.length > LARGE_STRING_BYTES) break;
+          batch += peek;
+          parts[next++] = "";
+        }
+        controller.enqueue(Buffer.from(batch, "utf8"));
         return;
       }
       let end = Math.min(part.length, offset + STREAM_CHUNK_CHARS);

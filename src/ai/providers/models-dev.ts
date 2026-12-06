@@ -305,7 +305,7 @@ function signature(model: ModelsDevModel): string {
 }
 
 export class ModelsDevIndex {
-  private readonly byId = new Map<string, Entry[]>();
+  private byIdMap: Map<string, Entry[]> | undefined;
   private readonly byRef = new Map<string, Entry>();
   readonly data: ModelsDevData;
 
@@ -313,14 +313,27 @@ export class ModelsDevIndex {
     this.data = data;
     for (const [providerId, provider] of Object.entries(data)) {
       for (const [modelId, model] of Object.entries(provider.models)) {
-        const entry: Entry = { provider: providerId, id: modelId, model };
-        const key = modelId.toLowerCase();
-        const list = this.byId.get(key);
-        if (list) list.push(entry);
-        else this.byId.set(key, [entry]);
-        this.byRef.set(`${providerId}/${modelId}`.toLowerCase(), entry);
+        this.byRef.set(`${providerId}/${modelId}`.toLowerCase(), {
+          provider: providerId,
+          id: modelId,
+          model,
+        });
       }
     }
+  }
+
+  private byId(): Map<string, Entry[]> {
+    if (this.byIdMap === undefined) {
+      const map = new Map<string, Entry[]>();
+      for (const entry of this.byRef.values()) {
+        const key = entry.id.toLowerCase();
+        const list = map.get(key);
+        if (list) list.push(entry);
+        else map.set(key, [entry]);
+      }
+      this.byIdMap = map;
+    }
+    return this.byIdMap;
   }
 
   get providerCount(): number {
@@ -352,8 +365,9 @@ export class ModelsDevIndex {
       if (entry) return { ref: refOf(entry), model: entry.model, kind: "prefix", candidates: 1 };
     }
     const candidates = idCandidates(id);
+    const byId = this.byId();
     for (const [i, key] of candidates.entries()) {
-      const entries = this.byId.get(key);
+      const entries = byId.get(key);
       if (!entries || entries.length === 0) continue;
       const picked = this.choose(key, entries);
       if (i > 0 && key !== id.toLowerCase()) picked.normalized = key;

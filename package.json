@@ -65,6 +65,7 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
+    "!dist/bundle/quickjs.wasm",
     "schema/*.json",
     "docs/README.md",
     "docs/guides/*.md",

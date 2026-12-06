@@ -1,28 +1,41 @@
 /**
  * QuickJS 引擎的资源定位：编译好的 `WebAssembly.Module`（进程内缓存，传给每个 worker）与 worker 入口。[#290]
  *
- * - bundle（ama.cjs）：构建脚本把 wasm 的 base64 与 worker 的单文件源码定义成 `__AMA_QUICKJS_WASM_B64__` /
- *   `__AMA_QUICKJS_WORKER_SOURCE__`，运行时不需要任何旁路文件；
- * - tsc 产物与源码树：`assets/quickjs/quickjs.wasm`（相对本文件三级目录上去，npm 包的 `files` 带着它）
- *   与同目录的 `worker.js` / `worker.ts`。
+ * - `quickjs.wasm` 延迟到首次运行 QuickJS codemode 时才从磁盘读取（不内联进 `ama.cjs`，避免每次 CLI 启动解析
+ *   851 KB base64）：按顺序找同目录 `quickjs.wasm`（独立发布 / `dist/bundle/quickjs.wasm`）、上两级
+ *   `assets/quickjs/quickjs.wasm`（npm 包里的 `dist/bundle/ama.cjs`）与上三级 `assets/quickjs/quickjs.wasm`
+ *   （tsc 产物 `dist/codemode/quickjs/wasm.js` 与源码树）；
+ * - worker 入口：bundle 内嵌为 `__AMA_QUICKJS_WORKER_SOURCE__`（体积小，无额外文件），否则同目录 `worker.js` / `worker.ts`。
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-declare const __AMA_QUICKJS_WASM_B64__: string | undefined;
 declare const __AMA_QUICKJS_WORKER_SOURCE__: string | undefined;
 
 let compiled: Promise<WebAssembly.Module> | undefined;
 
-/** wasm 字节：bundle 内嵌，否则读 assets 目录。 */
-export function readQuickjsWasm(moduleUrl: string = import.meta.url): Buffer {
-  if (typeof __AMA_QUICKJS_WASM_B64__ !== "undefined") {
-    return Buffer.from(__AMA_QUICKJS_WASM_B64__, "base64");
-  }
+/** 定位 quickjs.wasm 磁盘路径；找不到时抛错。 */
+export function resolveQuickjsWasmPath(moduleUrl: string = import.meta.url): string {
   const here = dirname(fileURLToPath(moduleUrl));
-  return readFileSync(join(here, "..", "..", "..", "assets", "quickjs", "quickjs.wasm"));
+  const candidates = [
+    join(here, "quickjs.wasm"),
+    join(here, "..", "..", "assets", "quickjs", "quickjs.wasm"),
+    join(here, "..", "..", "..", "assets", "quickjs", "quickjs.wasm"),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  throw new Error(
+    `codemode QuickJS wasm not found (looked in ${candidates.join(", ")}); ` +
+      "put quickjs.wasm from the release next to ama.cjs, or set codemode.engine to node",
+  );
+}
+
+/** wasm 字节：按需从磁盘读取。 */
+export function readQuickjsWasm(moduleUrl: string = import.meta.url): Buffer {
+  return readFileSync(resolveQuickjsWasmPath(moduleUrl));
 }
 
 /** 编译一次，之后每个 worker 复用（`WebAssembly.Module` 可经 workerData 结构化克隆）。 */

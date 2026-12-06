@@ -12,6 +12,7 @@
 
 import type { ContentBlock, Usage } from "../ai/types.js";
 import type { ContextItem } from "../session/projection.js";
+import { offloadedTextMeta } from "../session/text-offload.js";
 import type { AgentMessage, SessionEntry } from "../session/types.js";
 
 export const IMAGE_TOKENS = 1600;
@@ -77,8 +78,15 @@ export function estimateContentTokens(content: string | readonly ContentBlock[])
   const count: CharCount = { wide: 0, narrow: 0 };
   let images = 0;
   for (const block of content) {
-    if (block.type === "text") countText(block.text, count);
-    else images++;
+    if (block.type === "text") {
+      const meta = offloadedTextMeta(block);
+      if (meta !== undefined) {
+        count.wide += meta.wide;
+        count.narrow += meta.narrow;
+      } else {
+        countText(block.text, count);
+      }
+    } else images++;
   }
   return tokensOf(count) + images * IMAGE_TOKENS;
 }
@@ -91,8 +99,12 @@ export function estimateMessageTokens(message: AgentMessage): number {
       for (const text of Object.values(message.sections)) countText(text ?? "", count);
       if (message.toolsAdded !== undefined) countText(JSON.stringify(message.toolsAdded), count);
       break;
+    case "toolResult": {
+      const meta = offloadedTextMeta(message);
+      if (meta !== undefined) return tokensOf(meta);
+      return estimateContentTokens(message.content);
+    }
     case "user":
-    case "toolResult":
     case "custom":
       return estimateContentTokens(message.content);
     case "assistant":

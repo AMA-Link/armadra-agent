@@ -14,7 +14,8 @@
  */
 
 import { contentText, normalizeContext, sanitizeText } from "../context.js";
-import { largeString } from "../json-body.js";
+import { cacheJsonFragment, largeString } from "../json-body.js";
+import { memoByKey, memoSingle, type MemoBox } from "./fragment-cache.js";
 import {
   DEFAULT_THINKING_BUDGETS,
   clampBudgetToAnswerRoom,
@@ -192,12 +193,61 @@ function convertToolResult(
   return { part, extra };
 }
 
+const userCache = new WeakMap<UserMessage, MemoBox<Json | undefined>>();
+const assistantCache = new WeakMap<AssistantMessage, Map<number, Json | undefined>>();
+const toolResultCache = new WeakMap<
+  ToolResultMessage,
+  Map<number, { part: Json; extra: Json | undefined }>
+>();
+
+function cachedUser(message: UserMessage): Json | undefined {
+  return memoSingle(userCache, message, () => {
+    const converted = convertUser(message);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function cachedAssistant(
+  model: Model,
+  message: AssistantMessage,
+  compat: GoogleCompat,
+): Json | undefined {
+  const sameModel = message.provider === model.provider && message.model === model.id;
+  const variant =
+    (sameModel ? 1 : 0) |
+    (compat.supportsThoughtSignature ? 2 : 0) |
+    (requiresToolCallId(model.id) ? 4 : 0);
+  return memoByKey(assistantCache, message, variant, () => {
+    const converted = convertAssistant(model, message, compat);
+    return converted !== undefined ? cacheJsonFragment(converted) : undefined;
+  });
+}
+
+function cachedToolResult(
+  model: Model,
+  message: ToolResultMessage,
+  compat: GoogleCompat,
+): { part: Json; extra: Json | undefined } {
+  const variant =
+    (model.input.includes("image") ? 1 : 0) |
+    (compat.supportsFunctionResponseParts ? 2 : 0) |
+    (requiresToolCallId(model.id) ? 4 : 0);
+  return memoByKey(toolResultCache, message, variant, () => {
+    const converted = convertToolResult(model, message, compat);
+    cacheJsonFragment(converted.part);
+    if (converted.extra !== undefined) cacheJsonFragment(converted.extra);
+    return converted;
+  });
+}
+
 export function convertGoogleContents(
   model: Model,
   messages: readonly Conversation[],
   compat: GoogleCompat,
+  cachePrefix = true,
 ): Json[] {
   const contents: Json[] = [];
+  const lastIndex = messages.length - 1;
   for (let i = 0; i < messages.length; i++) {
     const message = messages[i];
     if (!message) continue;
@@ -205,7 +255,11 @@ export function convertGoogleContents(
       const parts: Json[] = [];
       const extras: Json[] = [];
       while (messages[i]?.role === "toolResult") {
-        const converted = convertToolResult(model, messages[i] as ToolResultMessage, compat);
+        const current = messages[i] as ToolResultMessage;
+        const converted =
+          cachePrefix && i < lastIndex
+            ? cachedToolResult(model, current, compat)
+            : convertToolResult(model, current, compat);
         parts.push(converted.part);
         if (converted.extra) extras.push(converted.extra);
         i++;
@@ -214,8 +268,15 @@ export function convertGoogleContents(
       contents.push({ role: "user", parts }, ...extras);
       continue;
     }
+    const useCache = cachePrefix && i < lastIndex;
     const converted =
-      message.role === "user" ? convertUser(message) : convertAssistant(model, message, compat);
+      message.role === "user"
+        ? useCache
+          ? cachedUser(message)
+          : convertUser(message)
+        : useCache
+          ? cachedAssistant(model, message, compat)
+          : convertAssistant(model, message, compat);
     if (converted) contents.push(converted);
   }
   return contents;
@@ -300,7 +361,14 @@ export function buildGoogleRequest(
   const normalized = normalizeContext(context, { model });
   const maxTokens = options.maxTokens ?? model.maxTokens;
   const level = clampThinkingLevel(model, options.thinkingLevel ?? "off");
-  const body: Json = { contents: convertGoogleContents(model, normalized.messages, compat) };
+  const body: Json = {
+    contents: convertGoogleContents(
+      model,
+      normalized.messages,
+      compat,
+      options.onPayload === undefined,
+    ),
+  };
   if (normalized.systemPrompt.length > 0) {
     body["systemInstruction"] = { parts: [{ text: sanitizeText(normalized.systemPrompt) }] };
   }
