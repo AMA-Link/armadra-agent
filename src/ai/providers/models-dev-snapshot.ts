@@ -68,7 +68,8 @@ export function builtinSnapshotProvider(id: string): ModelsDevProvider | undefin
 export function builtinSnapshotGet(ref: string): ModelsDevModel | undefined {
   const slash = ref.indexOf("/");
   if (slash <= 0) return undefined;
-  const providerId = ref.slice(0, slash);
+  // 与 ModelsDevIndex.get 一致：整个 ref 不分大小写
+  const providerId = ref.slice(0, slash).toLowerCase();
   const modelId = ref.slice(slash + 1);
   const provider = builtinSnapshotProvider(providerId);
   if (provider === undefined) return undefined;

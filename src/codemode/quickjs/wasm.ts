@@ -27,7 +27,10 @@ export function resolveQuickjsWasmPath(moduleUrl: string = import.meta.url): str
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate;
   }
-  throw new Error(`codemode QuickJS wasm not found (looked in ${candidates.join(", ")})`);
+  throw new Error(
+    `codemode QuickJS wasm not found (looked in ${candidates.join(", ")}); ` +
+      "put quickjs.wasm from the release next to ama.cjs, or set codemode.engine to node",
+  );
 }
 
 /** wasm 字节：按需从磁盘读取。 */

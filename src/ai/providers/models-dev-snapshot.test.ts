@@ -9,6 +9,7 @@ import { MODELS_DEV_SOURCES } from "./models-dev-data.js";
 import {
   buildSnapshot,
   builtinSnapshot,
+  builtinSnapshotGet,
   diffSnapshots,
   mergeSnapshot,
   toSnapshotFile,
@@ -52,6 +53,15 @@ describe("models.dev 快照数据", () => {
       0,
     );
     expect(bytes).toBeLessThanOrEqual(200 * 1024);
+  });
+});
+
+describe("builtinSnapshotGet", () => {
+  it("整个 ref 不分大小写，与 ModelsDevIndex.get 一致", () => {
+    const ref = "anthropic/" + Object.keys(builtinSnapshot().anthropic?.models ?? {})[0];
+    const model = builtinSnapshotGet(ref);
+    expect(model).toBeDefined();
+    expect(builtinSnapshotGet(ref.toUpperCase())).toBe(model);
   });
 });
 
