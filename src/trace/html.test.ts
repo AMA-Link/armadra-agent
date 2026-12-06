@@ -232,10 +232,10 @@ describe("横轴", () => {
 
 describe("长会话", () => {
   /** 生成一次的 CPU 时间（毫秒，用户态 + 内核态；不含被抢占的等待）。 */
-  function cpuMs(turns: number): number {
+  function cpuMs(turns: number, repeat = 1): number {
     const input = synthetic(turns);
     const before = process.cpuUsage();
-    render(input);
+    for (let i = 0; i < repeat; i += 1) render(input);
     const used = process.cpuUsage(before);
     return (used.user + used.system) / 1000;
   }
@@ -251,11 +251,14 @@ describe("长会话", () => {
   });
 
   it("生成耗时随回合数线性增长（同次运行的相对基线，不依赖机器快慢）", () => {
-    // 500 → 5000 回合：线性约 10 倍，平方退化约 100 倍；比 CPU 时间，各取三次最快，去掉负载造成的尖峰
-    const best = (turns: number): number => Math.min(cpuMs(turns), cpuMs(turns), cpuMs(turns));
-    const small = Math.max(best(500), 1);
+    // 500 回合连做 10 次对 5000 回合一次：总回合数相同，线性约 1 倍，平方退化约 10 倍；上限 4 倍即原来的
+    // 单次 500 的 40 倍。基线做 10 次是为了远大于 Windows 约 15.6 ms 的 CPU 时间粒度（#343）。
+    // 比 CPU 时间，各取三次最快，去掉负载造成的尖峰。
+    const best = (turns: number, repeat = 1): number =>
+      Math.min(cpuMs(turns, repeat), cpuMs(turns, repeat), cpuMs(turns, repeat));
+    const small = Math.max(best(500, 10), 1);
     const large = best(5000);
-    expect(large).toBeLessThan(small * 40);
+    expect(large).toBeLessThan(small * 4);
     // 墙钟绝对上限只在 AMA_PERF=1 时断言（负载下的 CI 机器会漂移）
     if (process.env["AMA_PERF"] === "1") {
       const started = performance.now();
