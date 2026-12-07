@@ -33,7 +33,7 @@ export interface SnapshotList {
 }
 
 function parse<T>(id: string): T {
-  const text = MODELS_DEV_SOURCES[id];
+  const text = Object.hasOwn(MODELS_DEV_SOURCES, id) ? MODELS_DEV_SOURCES[id] : undefined;
   if (text === undefined) throw new Error(msg().errors.models.snapshotMissing(id));
   return JSON.parse(text) as T;
 }
@@ -58,7 +58,7 @@ export function snapshotList(): SnapshotList {
 export function builtinSnapshotProvider(id: string): ModelsDevProvider | undefined {
   const cached = parsedProviders.get(id);
   if (cached !== undefined) return cached;
-  if (id.startsWith("_") || MODELS_DEV_SOURCES[id] === undefined) return undefined;
+  if (id.startsWith("_") || !Object.hasOwn(MODELS_DEV_SOURCES, id)) return undefined;
   const provider = fromSnapshotFile(parse(id));
   parsedProviders.set(id, provider);
   return provider;
@@ -73,8 +73,7 @@ export function builtinSnapshotGet(ref: string): ModelsDevModel | undefined {
   const modelId = ref.slice(slash + 1);
   const provider = builtinSnapshotProvider(providerId);
   if (provider === undefined) return undefined;
-  const exact = provider.models[modelId];
-  if (exact !== undefined) return exact;
+  if (Object.hasOwn(provider.models, modelId)) return provider.models[modelId];
   const lower = modelId.toLowerCase();
   for (const [key, model] of Object.entries(provider.models)) {
     if (key.toLowerCase() === lower) return model;
