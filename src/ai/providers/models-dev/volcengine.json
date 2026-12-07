@@ -2,6 +2,90 @@
   "api": "https://ark.cn-beijing.volces.com/api/v3",
   "id": "volcengine",
   "models": {
+    "deepseek-v4-1-flash-260910": {
+      "canonical_model_id": "deepseek/deepseek-v4.1-flash",
+      "cost": {
+        "cache_read": 0.00299,
+        "input": 0.14972,
+        "output": 0.59886
+      },
+      "family": "deepseek-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash",
+      "reasoning": true,
+      "release_date": "2026-09-10"
+    },
+    "deepseek-v4-1-flash-261017": {
+      "canonical_model_id": "deepseek/deepseek-v4.1-flash-1017",
+      "cost": {
+        "cache_read": 0.00299,
+        "input": 0.14972,
+        "output": 0.59886
+      },
+      "family": "deepseek-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash 1017",
+      "reasoning": true,
+      "release_date": "2026-10-17"
+    },
+    "deepseek-v4-1-flash-economy-261017": {
+      "canonical_model_id": "deepseek/deepseek-v4.1-flash-1017",
+      "cost": {
+        "cache_read": 0.0024,
+        "input": 0.11977,
+        "output": 0.47909
+      },
+      "family": "deepseek-flash",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "knowledge": "2025-05",
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash 1017 Economy",
+      "reasoning": true,
+      "release_date": "2026-10-17"
+    },
     "deepseek-v4-flash-ga-260731": {
       "canonical_model_id": "deepseek/deepseek-v4-flash-0731",
       "cost": {
@@ -34,7 +118,7 @@
         "input": 1.3359,
         "output": 4.00771
       },
-      "family": "deepseek-thinking",
+      "family": "deepseek-pro",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -78,19 +162,22 @@
           }
         ]
       },
-      "family": "seed",
+      "family": "seed-lite",
       "interleaved": {
         "field": "reasoning_content"
       },
       "limit": {
         "context": 256000,
+        "input": 224000,
         "output": 131072
       },
       "modalities": {
         "input": [
           "text",
           "image",
-          "video"
+          "audio",
+          "video",
+          "pdf"
         ]
       },
       "name": "Seed 2.0 Lite",
@@ -124,24 +211,55 @@
           }
         ]
       },
-      "family": "seed",
+      "family": "seed-mini",
       "interleaved": {
         "field": "reasoning_content"
       },
       "limit": {
         "context": 256000,
+        "input": 224000,
         "output": 131072
       },
       "modalities": {
         "input": [
           "text",
           "image",
-          "video"
+          "audio",
+          "video",
+          "pdf"
         ]
       },
       "name": "Seed 2.0 Mini",
       "reasoning": true,
       "release_date": "2026-02-14"
+    },
+    "doubao-seed-2-1-lite-260915": {
+      "canonical_model_id": "bytedance-seed/seed-2.1-lite",
+      "cost": {
+        "cache_read": 0.02395,
+        "input": 0.11977,
+        "output": 0.40423
+      },
+      "family": "seed-lite",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1024000,
+        "output": 256000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "audio",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "Seed 2.1 Lite",
+      "reasoning": true,
+      "release_date": "2026-09-15"
     },
     "doubao-seed-2-1-pro-260628": {
       "canonical_model_id": "bytedance-seed/seed-2.1-pro",
@@ -150,19 +268,48 @@
         "input": 0.8906,
         "output": 4.45301
       },
-      "family": "seed",
+      "family": "seed-pro",
       "interleaved": {
         "field": "reasoning_content"
       },
       "limit": {
         "context": 256000,
+        "input": 256000,
         "output": 256000
       },
       "modalities": {
         "input": [
           "text",
           "image",
-          "video"
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "Seed 2.1 Pro",
+      "reasoning": true,
+      "release_date": "2026-06-23"
+    },
+    "doubao-seed-2-1-pro-260915": {
+      "canonical_model_id": "bytedance-seed/seed-2.1-pro",
+      "cost": {
+        "cache_read": 0.17966,
+        "input": 0.8983,
+        "output": 4.49149
+      },
+      "family": "seed-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1024000,
+        "output": 256000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
         ]
       },
       "name": "Seed 2.1 Pro",
@@ -176,7 +323,7 @@
         "input": 0.4453,
         "output": 2.22651
       },
-      "family": "seed",
+      "family": "seed-turbo",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -188,7 +335,8 @@
         "input": [
           "text",
           "image",
-          "video"
+          "video",
+          "pdf"
         ]
       },
       "name": "Seed 2.1 Turbo",
@@ -218,14 +366,16 @@
         "field": "reasoning_content"
       },
       "limit": {
-        "context": 256000,
-        "output": 256000
+        "context": 128000,
+        "input": 128000,
+        "output": 32000
       },
       "modalities": {
         "input": [
           "text",
           "image",
-          "video"
+          "video",
+          "pdf"
         ]
       },
       "name": "Seed Character",
@@ -244,14 +394,15 @@
         "field": "reasoning_content"
       },
       "limit": {
-        "context": 256000,
+        "context": 1024000,
         "output": 256000
       },
       "modalities": {
         "input": [
           "text",
           "image",
-          "video"
+          "video",
+          "pdf"
         ]
       },
       "name": "Seed Evolving",
@@ -308,6 +459,60 @@
       "name": "GLM-5.3-Flash",
       "reasoning": true,
       "release_date": "2026-08-26"
+    },
+    "glm-5-4-261123": {
+      "canonical_model_id": "zhipuai/glm-5.4",
+      "cost": {
+        "cache_read": 0.29952,
+        "input": 1.19808,
+        "output": 4.19328
+      },
+      "family": "glm",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "GLM-5.4",
+      "reasoning": true,
+      "release_date": "2026-11-23"
+    },
+    "kimi-k3-1-pro-261024": {
+      "canonical_model_id": "moonshotai/kimi-k3.1-pro",
+      "cost": {
+        "cache_read": 0.19463,
+        "input": 1.94631,
+        "output": 10.18071
+      },
+      "family": "kimi-pro",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf"
+        ]
+      },
+      "name": "Kimi K3.1 Pro",
+      "reasoning": true,
+      "release_date": "2026-10-23"
     }
   },
   "name": "Volcengine Ark"

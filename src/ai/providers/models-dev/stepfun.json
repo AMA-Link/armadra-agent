@@ -2,6 +2,29 @@
   "api": "https://api.stepfun.com/v1",
   "id": "stepfun",
   "models": {
+    "step-1o-turbo-vision": {
+      "canonical_model_id": "stepfun/step-1o-turbo-vision",
+      "cost": {
+        "cache_read": 0.074858,
+        "input": 0.37429,
+        "output": 1.1977
+      },
+      "family": "step-vision",
+      "limit": {
+        "context": 32768,
+        "output": 32768
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Step-1o Turbo Vision",
+      "reasoning": false,
+      "release_date": "2025-01-21"
+    },
     "step-3.5-flash": {
       "canonical_model_id": "stepfun/step-3.5-flash",
       "cost": {
@@ -9,7 +32,7 @@
         "input": 0.10461,
         "output": 0.31384
       },
-      "family": "step",
+      "family": "step-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -35,7 +58,7 @@
         "input": 0.10461,
         "output": 0.31384
       },
-      "family": "step",
+      "family": "step-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -61,6 +84,7 @@
         "input": 0.20175,
         "output": 1.21052
       },
+      "family": "step-flash",
       "interleaved": {
         "field": "reasoning_content"
       },
@@ -81,6 +105,33 @@
       "reasoning": true,
       "release_date": "2026-05-29"
     },
+    "step-5": {
+      "canonical_model_id": "stepfun/step-5",
+      "cost": {
+        "cache_read": 0.10504,
+        "input": 1.05043,
+        "output": 3.00124
+      },
+      "family": "step",
+      "interleaved": {
+        "field": "reasoning_content"
+      },
+      "limit": {
+        "context": 1000000,
+        "input": 1000000,
+        "output": 65536
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Step 5",
+      "reasoning": true,
+      "release_date": "2026-12-01"
+    },
     "step-5-preview": {
       "canonical_model_id": "stepfun/step-5-preview",
       "cost": {
@@ -88,6 +139,7 @@
         "input": 1.04613,
         "output": 2.98895
       },
+      "family": "step",
       "interleaved": {
         "field": "reasoning_content"
       },

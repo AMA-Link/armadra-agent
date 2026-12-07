@@ -9,6 +9,7 @@
         "output": 50
       },
       "family": "claude-fable",
+      "knowledge": "2026-01-31",
       "limit": {
         "context": 1000000,
         "output": 128000
@@ -159,55 +160,6 @@
       "name": "Claude Haiku 5.5",
       "reasoning": true,
       "release_date": "2026-10-07"
-    },
-    "claude-opus-4-5": {
-      "canonical_model_id": "anthropic/claude-opus-4-5",
-      "cost": {
-        "cache_read": 0.5,
-        "cache_write": 6.25,
-        "input": 5,
-        "output": 25
-      },
-      "family": "claude-opus",
-      "knowledge": "2025-05",
-      "limit": {
-        "context": 200000,
-        "output": 64000
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ]
-      },
-      "name": "Claude Opus 4.5 (latest)",
-      "reasoning": true,
-      "release_date": "2025-11-24"
-    },
-    "claude-opus-4-5-20251101": {
-      "cost": {
-        "cache_read": 0.5,
-        "cache_write": 6.25,
-        "input": 5,
-        "output": 25
-      },
-      "family": "claude-opus",
-      "knowledge": "2025-05",
-      "limit": {
-        "context": 200000,
-        "output": 64000
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ]
-      },
-      "name": "Claude Opus 4.5",
-      "reasoning": true,
-      "release_date": "2025-11-24"
     },
     "claude-opus-4-6": {
       "cost": {
