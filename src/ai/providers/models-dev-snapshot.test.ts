@@ -10,8 +10,12 @@ import {
   buildSnapshot,
   builtinSnapshot,
   builtinSnapshotGet,
+  builtinSnapshotIndex,
+  builtinSnapshotProvider,
   diffSnapshots,
+  fromSnapshotFile,
   mergeSnapshot,
+  snapshotList,
   toSnapshotFile,
   type SnapshotList,
 } from "./models-dev-snapshot.js";
@@ -56,12 +60,69 @@ describe("models.dev 快照数据", () => {
   });
 });
 
-describe("builtinSnapshotGet", () => {
-  it("整个 ref 不分大小写，与 ModelsDevIndex.get 一致", () => {
-    const ref = "anthropic/" + Object.keys(builtinSnapshot().anthropic?.models ?? {})[0];
-    const model = builtinSnapshotGet(ref);
-    expect(model).toBeDefined();
-    expect(builtinSnapshotGet(ref.toUpperCase())).toBe(model);
+describe("builtinSnapshotProvider / builtinSnapshotGet", () => {
+  it("逐家惰性解析与全量解析快照（builtinSnapshot / builtinSnapshotIndex）严格一致", () => {
+    const providers = snapshotList().providers;
+    expect(providers.length).toBeGreaterThan(0);
+
+    const fullSnapshot = builtinSnapshot();
+    const fullIndex = builtinSnapshotIndex();
+
+    for (const providerId of providers) {
+      const lazyProvider = builtinSnapshotProvider(providerId);
+      const expectedFromRaw = fromSnapshotFile(JSON.parse(MODELS_DEV_SOURCES[providerId]!));
+      expect(lazyProvider, providerId).toEqual(expectedFromRaw);
+      expect(lazyProvider, providerId).toEqual(fullSnapshot[providerId]);
+      // 复用同一缓存实例
+      expect(builtinSnapshotProvider(providerId)).toBe(lazyProvider);
+      expect(lazyProvider).toBe(fullSnapshot[providerId]);
+
+      const modelIds = Object.keys(expectedFromRaw.models);
+      expect(modelIds.length, providerId).toBeGreaterThan(0);
+      for (const modelId of modelIds) {
+        const ref = `${providerId}/${modelId}`;
+        const viaLazy = builtinSnapshotGet(ref);
+        const viaIndex = fullIndex.get(ref);
+        const viaFull = fullSnapshot[providerId]?.models[modelId];
+        expect(viaLazy, ref).toEqual(viaFull);
+        expect(viaLazy, ref).toBe(viaIndex);
+        expect(builtinSnapshotGet(ref.toUpperCase()), ref).toBe(viaLazy);
+      }
+    }
+  });
+
+  it("未知供应商、未知模型、非法格式、内部下划线键与原型键均安全返回 undefined", () => {
+    for (const badProvider of [
+      "",
+      "unknown-provider",
+      "ANTHROPIC",
+      "_meta",
+      "_providers",
+      "constructor",
+      "toString",
+      "__proto__",
+      "hasOwnProperty",
+    ]) {
+      expect(builtinSnapshotProvider(badProvider), badProvider).toBeUndefined();
+    }
+
+    for (const badRef of [
+      "",
+      "no-slash",
+      "/claude-sonnet-4-6",
+      "anthropic/",
+      "unknown-provider/some-model",
+      "anthropic/definitely-nonexistent-model-xyz",
+      "_meta/license",
+      "_providers/providers",
+      "anthropic/toString",
+      "anthropic/constructor",
+      "anthropic/__proto__",
+      "toString/foo",
+      "constructor/bar",
+    ]) {
+      expect(builtinSnapshotGet(badRef), badRef).toBeUndefined();
+    }
   });
 });
 

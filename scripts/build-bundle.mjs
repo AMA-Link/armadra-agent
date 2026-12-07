@@ -23,6 +23,8 @@ const tmpSuffix = `.tmp.${process.pid}`;
 const tmpOutfile = `${outfile}${tmpSuffix}`;
 const tmpSandboxOutfile = `${sandboxOutfile}${tmpSuffix}`;
 const tmpWasmOutfile = `${wasmOutfile}${tmpSuffix}`;
+/** 主 bundle 体积上限（2.6 MiB）：防止意外把 wasm / 外部大资源重新内联进 ama.cjs。 */
+const MAX_BUNDLE_BYTES = Math.floor(2.6 * 1024 * 1024);
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 mkdirSync(bundleDir, { recursive: true });
@@ -122,6 +124,12 @@ for (const input of Object.keys(quickjsWorker.metafile.inputs)) {
   if (input !== "src/codemode/quickjs/worker.ts") {
     problems.push(`QuickJS worker 不应包含 ${input}（worker 入口必须自包含）`);
   }
+}
+const bundleBytes = statSync(tmpOutfile).size;
+if (bundleBytes >= MAX_BUNDLE_BYTES) {
+  problems.push(
+    `ama.cjs 体积 ${(bundleBytes / (1024 * 1024)).toFixed(2)} MiB 超过上限 ${(MAX_BUNDLE_BYTES / (1024 * 1024)).toFixed(2)} MiB`,
+  );
 }
 if (problems.length > 0) {
   rmSync(tmpOutfile, { force: true });
