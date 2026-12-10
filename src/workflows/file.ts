@@ -51,24 +51,28 @@ const ORDER = {
   param: ["name", "type", "label", "default"],
   role: ["id", "agentId", "title", "permissionMode", "model", "worktree", "tier"],
   link: ["from", "to", "role"],
-  prompt: ["id", "kind", "role", "prompt", "after"],
-  collect: ["id", "kind", "role", "from", "prompt", "after", "verify", "maxRetries"],
+  prompt: ["id", "kind", "role", "prompt", "after", "expect"],
+  collect: ["id", "kind", "role", "from", "prompt", "after", "verify", "maxRetries", "integrate"],
   gate: ["id", "kind", "label", "after"],
   verify: ["commands", "checklist"],
+  expect: ["commit", "files", "note"],
+  integrate: ["into", "check"],
   contract: ["text", "owns"],
   source: ["boardId", "nodeIds", "proposedBy", "sessionId"],
 } as const;
 
-/** 按固定键序取值，省略 undefined 与 null；其余字段不写。 */
+/** 按固定键序取值，省略 undefined 与 null（`keepNull` 里的键除外：`expect: null` 是「关掉缺省」，不能丢）；其余字段不写。 */
 function pick(
   obj: object,
   keys: readonly string[],
   children: Record<string, (v: never) => YamlValue> = {},
+  keepNull: readonly string[] = [],
 ): YamlValue {
   const src = obj as Record<string, unknown>;
   const out: { [key: string]: YamlValue } = {};
   for (const key of keys) {
     const v = src[key];
+    if (v === null && keepNull.includes(key)) out[key] = null;
     if (v === undefined || v === null) continue;
     const child = children[key];
     out[key] = child !== undefined ? child(v as never) : (v as YamlValue);
@@ -88,7 +92,16 @@ export function formatWorkflowFile(w: WorkflowDocument): string {
     roles: each((r: object) => pick(r, ORDER.role)),
     links: each((l: object) => pick(l, ORDER.link)),
     steps: each((s: { kind: "prompt" | "collect" | "gate" }) =>
-      pick(s, ORDER[s.kind], { verify: (v: object) => pick(v, ORDER.verify) }),
+      pick(
+        s,
+        ORDER[s.kind],
+        {
+          verify: (v: object) => pick(v, ORDER.verify),
+          expect: (v: object) => pick(v, ORDER.expect),
+          integrate: (v: object) => pick(v, ORDER.integrate),
+        },
+        ["expect", "integrate"],
+      ),
     ),
     contract: (k: object) => pick(k, ORDER.contract),
     source: (s: object) => pick(s, ORDER.source),

@@ -12,6 +12,7 @@ import {
   WORKFLOW_PARAM_PATTERN,
   WORKFLOW_PARAM_TYPES,
   WORKFLOW_PERMISSION_MODES,
+  WORKFLOW_WORKTREE_AUTO,
   type WorkflowDocument,
   type WorkflowIssue,
   type WorkflowValidation,
@@ -33,8 +34,11 @@ const TOP_KEYS = [
 const PARAM_KEYS = ["name", "type", "label", "default"];
 const ROLE_KEYS = ["id", "agentId", "title", "permissionMode", "model", "worktree", "tier"];
 const LINK_KEYS = ["from", "to", "role"];
-const PROMPT_KEYS = ["id", "kind", "role", "prompt", "after"];
-const COLLECT_KEYS = [...PROMPT_KEYS, "from", "verify", "maxRetries"];
+const BASE_STEP_KEYS = ["id", "kind", "role", "prompt", "after"];
+const PROMPT_KEYS = [...BASE_STEP_KEYS, "expect"];
+const COLLECT_KEYS = [...BASE_STEP_KEYS, "from", "verify", "maxRetries", "integrate"];
+const EXPECT_KEYS = ["commit", "files", "note"];
+const INTEGRATE_KEYS = ["into", "check"];
 const GATE_KEYS = ["id", "kind", "label", "after"];
 const VERIFY_KEYS = ["commands", "checklist"];
 const CONTRACT_KEYS = ["text", "owns"];
@@ -186,6 +190,60 @@ function checkVerify(c: Checker, raw: unknown, path: string): void {
   }
 }
 
+const CONTROL = /[\u0000-\u001f\u007f]/;
+
+function checkExpect(c: Checker, raw: unknown, path: string): void {
+  const e = c.object(raw, path, EXPECT_KEYS);
+  if (e === undefined) return;
+  for (const key of ["commit", "note"]) {
+    if (present(e[key]) && typeof e[key] !== "boolean") {
+      c.error(`${path}.${key}`, "must be a boolean");
+    }
+  }
+  const files = c.list(e.files, `${path}.files`, WORKFLOW_LIMITS.expectFiles);
+  let count = 0;
+  files?.forEach((f, i) => {
+    const fp = `${path}.files[${i}]`;
+    if (!c.str(f, fp, WORKFLOW_LIMITS.expectFile)) return;
+    const value = (f as string).trim().replace(/\\/g, "/");
+    if (
+      value === "" ||
+      CONTROL.test(value) ||
+      value.startsWith("/") ||
+      /^[A-Za-z]:/.test(value) ||
+      value.split("/").includes("..")
+    ) {
+      c.error(fp, "must be a relative path inside the workspace, without ..");
+    } else count++;
+  });
+  if (e.commit !== true && e.note !== true && count === 0) {
+    c.error(path, "needs commit, files or note; use null to turn it off");
+  }
+}
+
+function checkIntegrate(c: Checker, raw: unknown, path: string): void {
+  const g = c.object(raw, path, INTEGRATE_KEYS);
+  if (g === undefined) return;
+  if (present(g.check) && typeof g.check !== "boolean") {
+    c.error(`${path}.check`, "must be a boolean");
+  }
+  if (!c.str(g.into, `${path}.into`, WORKFLOW_LIMITS.integrateInto, true) || !present(g.into)) {
+    return;
+  }
+  const into = g.into as string;
+  if (
+    /[\s~^:?*[\\]/.test(into) ||
+    CONTROL.test(into) ||
+    into.includes("..") ||
+    into.startsWith("/") ||
+    into.startsWith("-") ||
+    into.endsWith("/") ||
+    into.endsWith(".lock")
+  ) {
+    c.error(`${path}.into`, "is not a valid branch name");
+  }
+}
+
 function checkStep(c: Checker, raw: unknown, path: string): void {
   if (!isObject(raw)) {
     c.error(path, "must be an object");
@@ -209,7 +267,11 @@ function checkStep(c: Checker, raw: unknown, path: string): void {
   }
   c.ident(s.role, `${path}.role`);
   c.str(s.prompt, `${path}.prompt`, WORKFLOW_LIMITS.prompt);
-  if (kind !== "collect") return;
+  if (kind === "prompt") {
+    if (present(s.expect)) checkExpect(c, s.expect, `${path}.expect`);
+    return;
+  }
+  if (present(s.integrate)) checkIntegrate(c, s.integrate, `${path}.integrate`);
   const from = c.list(s.from, `${path}.from`, WORKFLOW_LIMITS.steps, 1);
   from?.forEach((id, i) => c.ident(id, `${path}.from[${i}]`));
   if (present(s.verify)) checkVerify(c, s.verify, `${path}.verify`);
@@ -421,7 +483,7 @@ export function validateWorkflow(raw: unknown): WorkflowValidation {
 
   const trees = new Map<string, number>();
   for (const r of roles ?? []) {
-    if (isObject(r) && typeof r.worktree === "string") {
+    if (isObject(r) && typeof r.worktree === "string" && r.worktree !== WORKFLOW_WORKTREE_AUTO) {
       trees.set(r.worktree, (trees.get(r.worktree) ?? 0) + 1);
     }
   }

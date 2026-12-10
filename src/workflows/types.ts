@@ -40,7 +40,12 @@ export const WORKFLOW_LIMITS = {
   verifyItem: 300,
   maxRetries: 3,
   description: 4_000,
+  expectFiles: 16,
+  expectFile: 300,
+  integrateInto: 200,
 } as const;
+/** `roles[].worktree` 的 `auto`：宿主为该角色建独占检出；ama 单独运行时本来就各给一个。 */
+export const WORKFLOW_WORKTREE_AUTO = "auto";
 export const WORKFLOW_DEFAULT_MAX_RETRIES = 2;
 
 export const WORKFLOW_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
@@ -76,6 +81,17 @@ export interface WorkflowVerify {
   readonly commands?: readonly string[] | null;
   readonly checklist?: readonly string[] | null;
 }
+/** prompt 步骤的交付要求（Armadra 契约 §142）：三项不能全空，`null` 表示关掉缺省。 */
+export interface StepExpect {
+  readonly commit?: boolean | null;
+  readonly files?: readonly string[] | null;
+  readonly note?: boolean | null;
+}
+/** collect 步骤触发汇合（Armadra 契约 §142）；ama 只认、保留，不执行。 */
+export interface CollectIntegrate {
+  readonly into?: string | null;
+  readonly check?: boolean | null;
+}
 export interface PromptStep {
   readonly id: string;
   readonly kind: "prompt";
@@ -83,6 +99,8 @@ export interface PromptStep {
   readonly prompt: string;
   /** 缺省 []（不写回）。 */
   readonly after?: readonly string[] | null;
+  /** v2：`null` 原样保留。 */
+  readonly expect?: StepExpect | null;
 }
 export interface CollectStep {
   readonly id: string;
@@ -95,6 +113,8 @@ export interface CollectStep {
   readonly verify?: WorkflowVerify | null;
   /** v2：0–3，缺省 WORKFLOW_DEFAULT_MAX_RETRIES（不写回）；只允许与 verify 同给。 */
   readonly maxRetries?: number | null;
+  /** v2：`null` 原样保留。 */
+  readonly integrate?: CollectIntegrate | null;
 }
 export interface GateStep {
   readonly id: string;

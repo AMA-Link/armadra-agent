@@ -280,3 +280,71 @@ describe("validateWorkflow v2 fields", () => {
     ]);
   });
 });
+
+describe("delivery fields (Armadra expect / integrate / worktree auto)", () => {
+  const withStep = (step: Raw): Raw => {
+    const raw = sample();
+    raw.steps[0] = { ...raw.steps[0], ...step };
+    return raw;
+  };
+  const withCollect = (integrate: unknown): Raw => {
+    const raw = sample();
+    raw.steps[2] = { ...raw.steps[2], integrate };
+    return raw;
+  };
+
+  it("accepts and keeps expect, integrate and worktree auto verbatim", () => {
+    const raw = withStep({ expect: { commit: true, files: ["src/a.ts"], note: true } });
+    raw.roles[0].worktree = "auto";
+    raw.roles[1].worktree = "auto";
+    raw.steps[2].integrate = { into: "armadra/wf-x", check: true };
+    const r = validateWorkflow(raw);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.workflow).toEqual(raw);
+    expect(r.warnings).toEqual([]);
+  });
+  it("keeps null expect and integrate, and accepts an empty integrate", () => {
+    expect(validateWorkflow(withStep({ expect: null })).ok).toBe(true);
+    expect(validateWorkflow(withCollect(null)).ok).toBe(true);
+    expect(validateWorkflow(withCollect({})).ok).toBe(true);
+  });
+  it("still warns when roles share a named worktree", () => {
+    const raw = sample();
+    raw.roles[0].worktree = "w";
+    raw.roles[1].worktree = "w";
+    const r = validateWorkflow(raw);
+    expect(r.ok && r.warnings.length).toBe(1);
+  });
+  it.each([
+    [{ expect: {} }, /needs commit, files or note/],
+    [{ expect: { commit: false } }, /needs commit, files or note/],
+    [{ expect: { commit: "yes" } }, /expect.commit.*boolean/],
+    [{ expect: { files: ["../x"] } }, /relative path/],
+    [{ expect: { files: ["/abs"] } }, /relative path/],
+    [{ expect: { files: ["C:\\x"] } }, /relative path/],
+    [{ expect: { commit: true, extra: 1 } }, /unknown field "extra"/],
+    [{ expect: [] }, /must be an object/],
+  ])("refuses expect %j", (step, expected) => {
+    expect(errorsOf(withStep(step)).join("\n")).toMatch(expected);
+  });
+  it.each([
+    [{ into: "a b" }, /valid branch name/],
+    [{ into: "a..b" }, /valid branch name/],
+    [{ into: "-x" }, /valid branch name/],
+    [{ into: "x.lock" }, /valid branch name/],
+    [{ into: "" }, /non-empty string/],
+    [{ check: "yes" }, /integrate.check.*boolean/],
+    [{ onto: "x" }, /unknown field "onto"/],
+  ])("refuses integrate %j", (integrate, expected) => {
+    expect(errorsOf(withCollect(integrate)).join("\n")).toMatch(expected);
+  });
+  it("does not accept expect on collect or integrate on prompt", () => {
+    const raw = sample();
+    raw.steps[2].expect = { commit: true };
+    raw.steps[0].integrate = {};
+    const errors = errorsOf(raw).join("\n");
+    expect(errors).toMatch(/steps\[2\].*unknown field "expect"/);
+    expect(errors).toMatch(/steps\[0\].*unknown field "integrate"/);
+  });
+});

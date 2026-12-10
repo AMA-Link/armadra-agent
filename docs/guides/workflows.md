@@ -30,18 +30,20 @@ frontmatter 里不能再写 `description`。
 | `params`                 | 参数：`name`、`type`（`string` \| `path` \| `text`）、`label?`、`default?`；prompt 里用 `{{name}}` 引用                                                                     |
 | `roles[]`                | 角色：`id`、`agentId`（`ama`、`claude`、`codex`、`acp:…`、宿主 runner；`ama` 单独运行时是 `general` 子 Agent）、`tier?`、`model?`、`worktree?`、`permissionMode?`、`title?` |
 | `roles[].tier` / `model` | 档位（`light` \| `standard` \| `strong` \| `max`，见 [agents.md](agents.md)）；`model` 显式指定，优先于 `tier`                                                              |
-| `roles[].worktree`       | 非空则该角色在独立 git worktree 里工作                                                                                                                                      |
+| `roles[].worktree`       | 非空则该角色在独立 git worktree 里工作；`auto` = 由宿主建独占检出（Armadra 模板），单独运行时同样各给一个                                                                   |
 | `roles[].permissionMode` | `plan` = 只读；`default` / `auto-edit` / `full-auto` 不放宽，仍继承会话模式                                                                                                 |
 | `links`                  | 角色间的沟通关系 `{ from, to }`，供画布使用                                                                                                                                 |
 | `contract.text`          | 各方共守的约定（接口、约束）；放进每个角色的第一条消息                                                                                                                      |
 | `contract.owns`          | `{ 角色: [glob, …] }`：该角色只改这些路径；不同角色的 glob 不能重叠                                                                                                         |
-| `steps[]`                | 步骤：`id`、`kind`（`prompt` \| `collect` \| `gate`）、`role`、`prompt`、`after?`、`from?`、`verify?`、`maxRetries?`、`label?`                                              |
+| `steps[]`                | 步骤：`id`、`kind`（`prompt` \| `collect` \| `gate`）、`role`、`prompt`、`after?`、`from?`、`verify?`、`maxRetries?`、`expect?`、`integrate?`、`label?`                     |
 | `steps[].kind: prompt`   | 让角色执行一条提示；prompt 代入参数后最长 2000 个字符                                                                                                                       |
 | `steps[].kind: collect`  | 汇总：`from` 列出要收集的步骤，它们的输出作为 `<step-output>` 块附在提示后面                                                                                                |
 | `steps[].kind: gate`     | 人工审批点，没有 `role` 与 `prompt`，用 `label` 说明要审什么                                                                                                                |
 | `steps[].after`          | 依赖：所有 `after` 步骤完成后才开始；不写 = 起始步骤                                                                                                                        |
 | `steps[].verify`         | 只用于 `collect`：`commands`（要通过的命令）与 `checklist`（人读的检查项）                                                                                                  |
 | `steps[].maxRetries`     | 验证不过时最多退回几轮（0–3，缺省 2）；只能与 `verify` 同写                                                                                                                 |
+| `steps[].expect`         | 只用于 `prompt`（Armadra 交付要求）：`commit`、`files`（相对路径，不含 `..`）、`note`，三项不能全空；`null` = 关掉缺省。ama 只校验形状并原样保留，不执行                    |
+| `steps[].integrate`      | 只用于 `collect`（Armadra 汇合）：`{ into?, check? }`，`into` 是合法分支名，`check` 是布尔；`null` 原样保留。ama 只校验形状，不执行汇合                                     |
 
 长度规则：`collect` 步骤、以及工作流有 `contract` 时的 `prompt` 步骤，代入后长度加 200 不得超过 2000，因为 ama 会在后面附上约定块与来源输出；其余 `prompt` 步骤不超过 2000。违反时起跑前以 `prompt_too_long` 拒绝，不起任何任务。
 

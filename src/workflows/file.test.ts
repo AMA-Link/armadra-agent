@@ -120,3 +120,17 @@ describe("formatWorkflowFile", () => {
     expect(back.contract!.text).toBe("line one\nline two\n  indented\n");
   });
 });
+
+describe("delivery fields in files", () => {
+  it("round-trips expect, null expect, integrate and worktree auto", () => {
+    const w = parseWorkflowFile(read("valid-delivery-fields.md")).workflow!;
+    expect(w.roles[0]!.worktree).toBe("auto");
+    expect(w.steps[0]).toMatchObject({ expect: { commit: true, files: ["src/api/index.ts"] } });
+    expect(w.steps[1]).toHaveProperty("expect", null);
+    expect(w.steps[2]).toMatchObject({ integrate: { into: "armadra/wf-feature", check: true } });
+    expect(w.steps[3]).toMatchObject({ integrate: {} });
+    const out = formatWorkflowFile(w);
+    expect(out).toContain("expect: null");
+    expect(parseWorkflowFile(out).workflow).toEqual(w);
+  });
+});
