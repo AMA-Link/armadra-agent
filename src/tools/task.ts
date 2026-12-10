@@ -22,7 +22,14 @@
 import { AgentCatalog } from "../agents/catalog.js";
 import { TASK_NOTIFICATION_RULE } from "../agents/result.js";
 import { TIER_LADDER, isTierName, type TierName } from "../agents/tier-ladder.js";
-import type { SubagentRequest, ToolContext, ToolDefinition, ToolResult } from "./types.js";
+import type {
+  JsonSchema,
+  SubagentHelper,
+  SubagentRequest,
+  ToolContext,
+  ToolDefinition,
+  ToolResult,
+} from "./types.js";
 
 /** fork 子会话首条 custom 条目里 <task> 指令首行摘要的上限（字符）。 */
 const TASK_LINE_MAX = 120;
@@ -70,6 +77,12 @@ export interface TaskInput {
   model?: string;
   maxTurns?: number;
   context?: "fork" | "fresh";
+  /** [#349] 只在有宿主 runner 时开放（{@link bindTaskHosted}）。 */
+  expect?: string[];
+  owns?: string[];
+  run?: string;
+  helper?: SubagentHelper;
+  fork?: string;
 }
 
 /** 预留（并发上限在会话的任务注册表，见 agent/subagent-registry.ts）。 */
@@ -104,7 +117,25 @@ export const BACKGROUND_DESCRIPTION =
 /** 描述里类型清单的标题（清单本身另有 400 token 预算，见 agents/catalog.ts）。 */
 export const TASK_AGENTS_HEADING = "\nAgents:\n";
 
+/**
+ * [#349] 有宿主 runner 时 `task` 多开放的几个可选参数与描述里的一句话：没有宿主（缺省）时工具表与描述逐字节不变
+ * （提示前缀预算）。字段由 ama 原样交给宿主 runner，缺省不传；旧宿主不认识就忽略。
+ */
+export const HOSTED_TASK_PROPERTIES = {
+  expect: { type: "array", items: { type: "string" } },
+  owns: { type: "array", items: { type: "string" } },
+  run: { type: "string" },
+  helper: { type: "string", enum: ["verifier", "writer"] },
+  fork: { type: "string" },
+} as const;
+
+/** 有宿主时追加在描述末尾（类型清单之前）的一句。 */
+export const HOSTED_TASK_NOTE =
+  " Host: editing members get isolation and expect (commit, files=<path>, note); owns lists " +
+  "their paths; pass references, not paraphrases. A refusal code is final: do not retry.";
+
 const catalogs = new WeakMap<object, AgentCatalog>();
+const hosted = new WeakSet<object>();
 const backgrounds = new WeakMap<object, boolean>();
 
 /** 组装根把会话的类型目录绑到 task 工具上（描述里的类型清单）。 */
@@ -118,6 +149,20 @@ export function bindTaskAgents(tool: ToolDefinition | undefined, catalog: AgentC
  */
 export function bindTaskBackground(tool: ToolDefinition | undefined, background: boolean): void {
   if (tool !== undefined) backgrounds.set(tool, background);
+}
+
+/** [#349] 组装根在有宿主适配器时调用：开放 `expect / owns / run / helper / fork` 与描述里的一句。 */
+export function bindTaskHosted(tool: ToolDefinition | undefined, on: boolean): void {
+  if (tool === undefined) return;
+  if (on) hosted.add(tool);
+  else hosted.delete(tool);
+}
+
+function stringList(name: string, value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "string" || v.trim() === ""))
+    return `${name} must be an array of non-empty strings`;
+  return undefined;
 }
 
 function fail(message: string): ToolResult {
@@ -138,6 +183,19 @@ export function buildSubagentRequest(input: TaskInput, ctx: ToolContext): Subage
   if (input.budgetUsd !== undefined && !(input.budgetUsd > 0)) return "budgetUsd must be > 0";
   if (input.context !== undefined && input.context !== "fork" && input.context !== "fresh")
     return 'context must be "fork" or "fresh"';
+  const bad =
+    stringList("expect", input.expect) ??
+    stringList("owns", input.owns) ??
+    (input.run !== undefined && (typeof input.run !== "string" || input.run.trim() === "")
+      ? "run must be a non-empty string"
+      : undefined) ??
+    (input.helper !== undefined && input.helper !== "verifier" && input.helper !== "writer"
+      ? 'helper must be "verifier" or "writer"'
+      : undefined) ??
+    (input.fork !== undefined && (typeof input.fork !== "string" || input.fork.trim() === "")
+      ? "fork must be a non-empty string"
+      : undefined);
+  if (bad !== undefined) return bad;
   const request: SubagentRequest = {
     prompt: input.prompt,
     parentToolCallId: ctx.toolCallId,
@@ -158,6 +216,11 @@ export function buildSubagentRequest(input: TaskInput, ctx: ToolContext): Subage
   if (input.tier !== undefined) request.tier = input.tier;
   if (input.model !== undefined) request.model = input.model;
   if (input.context !== undefined) request.context = input.context;
+  if (input.expect !== undefined) request.expect = input.expect;
+  if (input.owns !== undefined) request.owns = input.owns;
+  if (input.run !== undefined) request.run = input.run;
+  if (input.helper !== undefined) request.helper = input.helper;
+  if (input.fork !== undefined) request.fork = input.fork;
   return request;
 }
 
@@ -168,26 +231,30 @@ export function createTaskTool(_options: TaskToolOptions = {}): ToolDefinition<T
     get description(): string {
       const catalog = catalogs.get(tool) ?? new AgentCatalog();
       const base = backgrounds.get(tool) === true ? BACKGROUND_DESCRIPTION : FOREGROUND_DESCRIPTION;
-      return `${base}${TASK_AGENTS_HEADING}${catalog.describe()}`;
+      const note = hosted.has(tool) ? HOSTED_TASK_NOTE : "";
+      return `${base}${note}${TASK_AGENTS_HEADING}${catalog.describe()}`;
     },
-    parameters: {
-      type: "object",
-      properties: {
-        prompt: { type: "string" },
-        agent: { type: "string" },
-        description: { type: "string" },
-        background: { type: "boolean" },
-        taskId: { type: "string" },
-        isolation: { type: "string", enum: ["none", "worktree"] },
-        budgetUsd: { type: "number" },
-        tools: { type: "array", items: { type: "string" } },
-        tier: { type: "string", enum: [...TIER_LADDER] },
-        model: { type: "string" },
-        maxTurns: { type: "integer" },
-        context: { type: "string", enum: ["fork", "fresh"] },
-      },
-      required: ["prompt"],
-      additionalProperties: false,
+    get parameters(): JsonSchema {
+      return {
+        type: "object",
+        properties: {
+          prompt: { type: "string" },
+          agent: { type: "string" },
+          description: { type: "string" },
+          background: { type: "boolean" },
+          taskId: { type: "string" },
+          isolation: { type: "string", enum: ["none", "worktree"] },
+          budgetUsd: { type: "number" },
+          tools: { type: "array", items: { type: "string" } },
+          tier: { type: "string", enum: [...TIER_LADDER] },
+          model: { type: "string" },
+          maxTurns: { type: "integer" },
+          context: { type: "string", enum: ["fork", "fresh"] },
+          ...(hosted.has(tool) ? HOSTED_TASK_PROPERTIES : {}),
+        },
+        required: ["prompt"],
+        additionalProperties: false,
+      };
     },
     permission: "execute",
     executionMode: "parallel",
@@ -216,6 +283,7 @@ export function createTaskTool(_options: TaskToolOptions = {}): ToolDefinition<T
           ...(result.context !== undefined ? { context: result.context } : {}),
           ...(result.report !== undefined ? { report: result.report } : {}),
           ...(result.endReason !== undefined ? { endReason: result.endReason } : {}), // [#340]
+          ...(result.refusal !== undefined ? { refusal: result.refusal } : {}), // [#349]
           usage: result.usage,
           stopReason: result.stopReason,
         };

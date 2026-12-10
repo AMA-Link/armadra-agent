@@ -9,7 +9,7 @@ import { markStartFailed } from "../agents/end-reason.js";
 import type { SubagentRequest } from "../tools/types.js";
 import type { AgentDefinition } from "../agents/types.js";
 import type { TierName } from "../agents/tier-ladder.js";
-import type { SubagentRunner } from "../tools/types.js";
+import type { SubagentRunRequest, SubagentRunner } from "../tools/types.js";
 import {
   applyRunnerEvent,
   startEvent,
@@ -79,6 +79,7 @@ export async function startHandle(
       depth: record.info.depth ?? 1,
       ...(tier === undefined ? {} : { tier }),
       ...(workflow === undefined ? {} : { workflow }),
+      ...deliveryFields(record, request, ref !== undefined, runner),
       signal,
       onEvent: (event) => applyRunnerEvent(record, event, ctx.sink()),
     })
@@ -93,4 +94,25 @@ export async function startHandle(
   };
   ctx.emit(startEvent(record, handle));
   return handle;
+}
+
+/**
+ * [#349] 交付要求、归属、运行 id、帮手与分叉：请求里有才传，没有不出现在 runner 请求里（旧宿主的形状不变）。
+ * `isolation: "worktree"` 只对宿主 runner 传、且只在首跑（续聊沿用原目录）：宿主自己建隔离目录。
+ */
+function deliveryFields(
+  record: TaskRecord,
+  request: SubagentRequest,
+  resumed: boolean,
+  runner: SubagentRunner,
+): Partial<SubagentRunRequest> {
+  const out: Partial<SubagentRunRequest> = {};
+  if (request.expect !== undefined) out.expect = request.expect;
+  if (request.owns !== undefined) out.owns = request.owns;
+  if (request.run !== undefined) out.run = request.run;
+  if (request.helper !== undefined) out.helper = request.helper;
+  if (request.fork !== undefined) out.fork = request.fork;
+  if (runner.host === true && !resumed && record.isolation === "worktree")
+    out.isolation = "worktree";
+  return out;
 }

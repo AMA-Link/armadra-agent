@@ -137,7 +137,20 @@ export interface SubagentRequest {
   readOnly?: boolean;
   /** [#318] 工作流步骤（运行时写入）。 */
   workflow?: SubagentWorkflowRef;
+  /** [#349] 交付要求（`commit`、`files=<路径>`、`note`）；只在有宿主 runner 时交给宿主，缺省不传。 */
+  expect?: string[];
+  /** [#349] 成员负责的路径；同 {@link SubagentRequest.expect}。 */
+  owns?: string[];
+  /** [#349] 运行 id：同一次运行里的成员共享，宿主据此归组。 */
+  run?: string;
+  /** [#349] 帮手角色（`verifier` / `writer`）；宿主 runner 解释，ama 自己的子会话不认。 */
+  helper?: SubagentHelper;
+  /** [#349] 分叉来源的会话引用；宿主 runner 解释。 */
+  fork?: string;
 }
+
+/** [#349] 成员帮手的角色。 */
+export type SubagentHelper = "verifier" | "writer";
 
 /** [W5-C0] 子 Agent 任务的终态（`subagent_end.status`）。 */
 export type SubagentStatus = "completed" | "failed" | "aborted" | "max_turns" | "interrupted";
@@ -210,6 +223,8 @@ export interface SubagentResult {
   /** [#340] `endReason` 为 `exited` 时的退出码 / 信号（拿得到才有）。 */
   exitCode?: number;
   signal?: string;
+  /** [#349] 宿主 runner 拒绝派发时的拒绝码（`delivery_rejected`、`helpers_off`……）；正文已含宿主的原话。 */
+  refusal?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -268,6 +283,14 @@ export interface SubagentRunRequest {
   /** [#316] **请求的**档（`request.tier ?? agent.tier`），不是解析结果；runner 自行解释。 */
   tier?: TierName;
   workflow?: SubagentWorkflowRef;
+  /** [#349] 同 {@link SubagentRequest.expect}；缺省不传，旧宿主忽略。 */
+  expect?: string[];
+  owns?: string[];
+  /** [#349] `worktree`：宿主自己建隔离目录（ama 不再建，`cwd` 保持派发者的目录）；`none` 或缺省不传。 */
+  isolation?: "none" | "worktree";
+  run?: string;
+  helper?: SubagentHelper;
+  fork?: string;
   signal: AbortSignal;
   onEvent(event: SubagentEvent): void;
 }
@@ -290,6 +313,8 @@ export interface RunnerHandle {
 /** `ama`（AmaRunner）| `claude` | `codex` | `acp:<program>`（ProcessRunner，W5-E）| 宿主 id。 */
 export interface SubagentRunner {
   readonly id: string;
+  /** [#349] 宿主注入的 runner：隔离目录与交付检查由宿主做（`isolation` 原样交给它），ama 不建 worktree。 */
+  readonly host?: boolean;
   start(request: SubagentRunRequest): Promise<RunnerHandle>;
 }
 

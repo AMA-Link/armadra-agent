@@ -10,7 +10,7 @@ import type { ApprovalBroker } from "../../permissions/types.js";
 import { createSubagentExtension } from "../../cli/compose-agents.js";
 import { AgentCatalog } from "../../agents/catalog.js";
 import type { AgentDefinition } from "../../agents/types.js";
-import { createTaskTool } from "../../tools/task.js";
+import { bindTaskHosted, createTaskTool } from "../../tools/task.js";
 import { createTaskCtlTool } from "../../tools/task-ctl.js";
 import { createReportTool } from "../../tools/report.js";
 import type { ToolDefinition } from "../../tools/types.js";
@@ -68,6 +68,8 @@ export interface SubagentHarnessOptions extends Omit<HarnessOptions, "script"> {
   extraTools?: ToolDefinition[];
   /** 记录 broker 收到的审批请求（只读类型不应有）。 */
   asked?: string[];
+  /** [#349] 像有宿主适配器那样开放 task 的交付字段（`bindTaskHosted`）。 */
+  hosted?: boolean;
 }
 
 /** 并发计数的 sleep 工具（子会话调用它来量并发）。 */
@@ -85,7 +87,9 @@ export function sleepTool(counter: { running: number; peak: number }, ms = 30): 
 }
 
 export function subagentHarness(options: SubagentHarnessOptions): Harness {
-  const { env, mode = "full-auto", extraTools = [], asked, file, ...rest } = options;
+  const { env, mode = "full-auto", extraTools = [], asked, file, hosted, ...rest } = options;
+  const task = createTaskTool() as ToolDefinition;
+  bindTaskHosted(task, hosted === true);
   const environment: SubagentEnvironment = { catalog: new AgentCatalog(), ...env };
   const broker: ApprovalBroker = {
     ask: async (request) => {
@@ -99,7 +103,7 @@ export function subagentHarness(options: SubagentHarnessOptions): Harness {
       : createHarness({ ...o, file });
   return build({
     tools: [
-      createTaskTool() as ToolDefinition,
+      task,
       createTaskCtlTool() as ToolDefinition,
       createReportTool() as ToolDefinition, // [#269] task 的伴随工具，与真实装配一致
       stubTool({ name: "read" }) as ToolDefinition,
