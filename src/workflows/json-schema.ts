@@ -87,7 +87,10 @@ export function workflowJsonSchema(): Record<string, unknown> {
           title: nullable(text(L.title)),
           permissionMode: nullable({ type: "string", enum: [...WORKFLOW_PERMISSION_MODES] }),
           model: nullable(text(L.model)),
-          worktree: nullable(text(L.worktree)),
+          worktree: nullable({
+            ...text(L.worktree),
+            description: 'Use "auto" for a checkout of its own.',
+          }),
           tier: nullable({ type: "string", enum: [...TIER_LADDER] }),
         },
         ["id", "agentId"],
@@ -136,6 +139,29 @@ export function workflowJsonSchema(): Record<string, unknown> {
         },
         [],
       ),
+      expect: {
+        ...object(
+          {
+            commit: nullable({ type: "boolean" }),
+            files: nullable({
+              type: "array",
+              maxItems: L.expectFiles,
+              items: text(L.expectFile),
+            }),
+            note: nullable({ type: "boolean" }),
+          },
+          [],
+        ),
+        description:
+          "At least one of commit, files and note is required; paths are relative, without ..; null turns the default off.",
+      },
+      integrate: object(
+        {
+          into: nullable(text(L.integrateInto)),
+          check: nullable({ type: "boolean" }),
+        },
+        [],
+      ),
       step: {
         oneOf: [ref("promptStep"), ref("collectStep"), ref("gateStep")],
       },
@@ -146,6 +172,7 @@ export function workflowJsonSchema(): Record<string, unknown> {
           role: ref("id"),
           prompt: text(L.prompt),
           after: stepBase.after,
+          expect: nullable(ref("expect")),
         },
         ["id", "kind", "role", "prompt"],
       ),
@@ -159,6 +186,7 @@ export function workflowJsonSchema(): Record<string, unknown> {
           after: stepBase.after,
           verify: nullable(ref("verify")),
           maxRetries: nullable({ type: "integer", minimum: 0, maximum: L.maxRetries }),
+          integrate: nullable(ref("integrate")),
         },
         ["id", "kind", "role", "from", "prompt"],
       ),

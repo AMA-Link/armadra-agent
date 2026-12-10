@@ -173,7 +173,8 @@
             "null"
           ],
           "minLength": 1,
-          "maxLength": 200
+          "maxLength": 200,
+          "description": "Use \"auto\" for a checkout of its own."
         },
         "tier": {
           "type": [
@@ -324,6 +325,59 @@
       "required": [],
       "additionalProperties": false
     },
+    "expect": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "note": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "description": "At least one of commit, files and note is required; paths are relative, without ..; null turns the default off."
+    },
+    "integrate": {
+      "type": "object",
+      "properties": {
+        "into": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "check": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "step": {
       "oneOf": [
         {
@@ -363,6 +417,16 @@
           "items": {
             "$ref": "#/$defs/id"
           }
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/expect"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -425,6 +489,16 @@
           ],
           "minimum": 0,
           "maximum": 3
+        },
+        "integrate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integrate"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
