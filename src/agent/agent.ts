@@ -19,6 +19,7 @@ import {
   type RunOutcome,
   type StreamFn,
 } from "./loop.js";
+import { errorKindOf } from "./error-kind.js";
 import { PendingMessageQueue } from "./queue.js";
 import type { ToolRunnerOptions } from "./tool-runner.js";
 import type { QueueMode, SessionEvent } from "./types.js";
@@ -171,7 +172,9 @@ export class Agent {
       } catch {
         willRetry = false;
       }
-      await emit({ type: "agent_end", stopReason: outcome.stopReason, willRetry });
+      const failure =
+        outcome.stopReason === "error" ? errorKindOf(outcome.lastAssistant?.errorMessage) : {};
+      await emit({ type: "agent_end", stopReason: outcome.stopReason, willRetry, ...failure });
       return outcome;
     } finally {
       parent?.removeEventListener("abort", onParentAbort);

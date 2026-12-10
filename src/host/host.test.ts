@@ -81,6 +81,7 @@ const ALL_EVENTS: { [K in AgentEventName]: AgentEvents[K] } = {
   tool_call: { toolCallId: "t1", toolName: "bash", input: {} },
   tool_result: { toolCallId: "t1", toolName: "bash", isError: false },
   agent_end: { stopReason: "stop", willRetry: false },
+  auto_retry_start: { attempt: 1, maxAttempts: 3, delayMs: 2000, error_kind: "rate_limited" },
   agent_before_settle: {},
   agent_settled: {},
   session_compact: { tokensBefore: 10 },
@@ -356,7 +357,7 @@ describe("workflows.provide（#318）", () => {
     }
   });
 
-  it("api.minor is 5", () => {
-    expect(createHostApi(deps()).api.minor).toBe(5);
+  it("api.minor is 6", () => {
+    expect(createHostApi(deps()).api.minor).toBe(6);
   });
 });

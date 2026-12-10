@@ -33,6 +33,7 @@ import {
   sleep,
   type FailureKind,
 } from "./retry.js";
+import { errorKindOf } from "./error-kind.js";
 import type { SessionCore } from "./session-core.js";
 import type { CompactionController } from "./session-compaction.js";
 import type { PromptDisposition, RetrySettings } from "./types.js";
@@ -329,6 +330,7 @@ async function runSettledCycle(
         maxAttempts,
         delayMs,
         errorMessage: current.errorMessage,
+        ...errorKindOf(current.errorMessage),
       });
       void core.runHook("Notification", {
         notification: {

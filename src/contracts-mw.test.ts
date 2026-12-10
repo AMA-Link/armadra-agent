@@ -33,8 +33,8 @@ import {
 } from "./workflows/run-types.js";
 
 describe("契约：类型与常量", () => {
-  it("HOST_API_MINOR 是 5（#318 起）", () => {
-    expect(HOST_API_MINOR).toBe(5);
+  it("HOST_API_MINOR 是 6（#349 起）", () => {
+    expect(HOST_API_MINOR).toBe(6);
   });
 
   it("新增字段全部可选", () => {
