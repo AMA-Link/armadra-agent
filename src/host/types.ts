@@ -23,9 +23,13 @@
  *   只加不改，主版本不变。
  * - （#268）host-api 1.3：`session_start` 在 `reason: "resume"` 时带 `uncleanEnd`（上一轮没有正常结束，
  *   判定见 session/unclean-end.ts）。只加不改，主版本不变。
+ * - （#349）host-api 1.6：`agent_end` 带 `error_kind`（`quota` / `rate_limited` / `auth`）与 `status`；新事件
+ *   `auto_retry_start`（同两个字段，不带错误原文）；`SubagentRunRequest` 加可选 `expect / owns / isolation /
+ *   run / helper / fork`；宿主 runner 的拒绝码原样交给模型（agents/refusal.ts）。只加不改，主版本不变。
  */
 
 import type { CacheMiss, WarmingDecisionHandler } from "../ai/cache/types.js";
+import type { ErrorKind } from "../agent/error-kind.js";
 import type { HookEvent } from "../hooks/types.js";
 import type { ApprovalBroker, ApprovalDecision } from "../permissions/types.js";
 import type { SubagentRunner, SubagentStatus, ToolDefinition } from "../tools/types.js";
@@ -78,10 +82,10 @@ export type { CacheMiss, WarmDecision, WarmingDecisionHandler } from "../ai/cach
 export const HOST_API_VERSION = 1 as const;
 export type HostApiVersion = typeof HOST_API_VERSION;
 /**
- * host-api 小版本：只加不改的可选面每加一批递增（1 = `runners.onDone`，2 = `resources`，3 = `session_start.uncleanEnd`，4 = `commands`，5 = `workflows`、`workflow_update` 与任务树字段）；
+ * host-api 小版本：只加不改的可选面每加一批递增（1 = `runners.onDone`，2 = `resources`，3 = `session_start.uncleanEnd`，4 = `commands`，5 = `workflows`、`workflow_update` 与任务树字段，6 = `agent_end` / `auto_retry_start` 的 `error_kind` 与 `status`、`SubagentRunRequest` 的 `expect / owns / isolation / run / helper / fork`）；
  * 旧运行时没有 `api.minor`，按 0 算。
  */
-export const HOST_API_MINOR = 5 as const;
+export const HOST_API_MINOR = 6 as const;
 
 export type HostMode = "interactive" | "line" | "print" | "rpc";
 
@@ -116,7 +120,24 @@ export interface AgentEvents {
   turn_end: Empty;
   tool_call: { toolCallId: string; toolName: string; input: unknown };
   tool_result: { toolCallId: string; toolName: string; isError: boolean };
-  agent_end: { stopReason: string; willRetry: boolean };
+  /**
+   * `error_kind` / `status`（host-api 1.6）：`stopReason` 为 `error` 时，失败的结构化类别（额度 / 限流 / 认证）
+   * 与 HTTP 状态；判不出时缺省，宿主退回文本。
+   */
+  agent_end: {
+    stopReason: string;
+    willRetry: boolean;
+    error_kind?: ErrorKind;
+    status?: number;
+  };
+  /** [#349] 会话层要重试一次失败的请求（host-api 1.6）；`error_kind` / `status` 同 `agent_end`。 */
+  auto_retry_start: {
+    attempt: number;
+    maxAttempts: number;
+    delayMs: number;
+    error_kind?: ErrorKind;
+    status?: number;
+  };
   agent_before_settle: Empty;
   agent_settled: { warning?: string };
   session_compact: { tokensBefore: number };

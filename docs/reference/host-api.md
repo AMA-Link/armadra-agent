@@ -1,6 +1,6 @@
 # 宿主适配器 API（@armadra/agent/host）
 
-宿主适配器是一个本地 JS 模块，ama 启动时加载它并交给它一个 `HostApi`：它可以注册工具、追加系统提示、观察事件、回答审批、注入用户消息、在界面上显示通知与状态。Armadra 画布就是以宿主适配器的形式接入的（画布工具 `canvas_*` / `context_*` 都由适配器注册）。类型定义在 `src/host/types.ts`，从 `@armadra/agent/host` 导出，`HOST_API_VERSION = 1`、`HOST_API_MINOR = 5`（host-api 1.5，见「版本」）。设计依据见 [design.md](../design/design.md) §6.2、§6.3、§11.1 第 13 步。
+宿主适配器是一个本地 JS 模块，ama 启动时加载它并交给它一个 `HostApi`：它可以注册工具、追加系统提示、观察事件、回答审批、注入用户消息、在界面上显示通知与状态。Armadra 画布就是以宿主适配器的形式接入的（画布工具 `canvas_*` / `context_*` 都由适配器注册）。类型定义在 `src/host/types.ts`，从 `@armadra/agent/host` 导出，`HOST_API_VERSION = 1`、`HOST_API_MINOR = 6`（host-api 1.6，见「版本」）。设计依据见 [design.md](../design/design.md) §6.2、§6.3、§11.1 第 13 步。
 
 ## 模块形状
 
@@ -52,14 +52,15 @@ export function create(api) {
 - **小版本** `HOST_API_MINOR`（`api.minor`）：只加不改的可选成员每加一批递增一次，旧宿主不受影响，不改主版本。旧运行时没有 `api.minor`，按 0 算。
 - 宿主按成员是否存在做特性探测（如 `typeof api.runners?.onDone === "function"`），比按 `api.agent.version` 比较更可靠。
 
-| 小版本 | ama 起始版本 | 新增                                                                     |
-| ------ | ------------ | ------------------------------------------------------------------------ |
-| 0      | —            | 现有全部成员（`cache?`、`runners?.provide` 等可选面同样要先判断）        |
-| 1      | 0.11.0       | `minor`、`runners?.onDone`（见「runner 完成事件」）                      |
-| 2      | 0.16.0       | `resources?.register` / `resources?.list`（见「宿主资源」）              |
-| 3      | 0.16.0       | `session_start.uncleanEnd`（`reason: "resume"` 时，#268）                |
-| 4      | 未发布       | `commands?.register` / `commands?.list`（见「斜杠命令」，#301）          |
-| 5      | 未发布       | `workflows?.provide`、`workflow_update` 事件（见「工作流处理器」，#318） |
+| 小版本 | ama 起始版本 | 新增                                                                                                                                                                                     |
+| ------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | —            | 现有全部成员（`cache?`、`runners?.provide` 等可选面同样要先判断）                                                                                                                        |
+| 1      | 0.11.0       | `minor`、`runners?.onDone`（见「runner 完成事件」）                                                                                                                                      |
+| 2      | 0.16.0       | `resources?.register` / `resources?.list`（见「宿主资源」）                                                                                                                              |
+| 3      | 0.16.0       | `session_start.uncleanEnd`（`reason: "resume"` 时，#268）                                                                                                                                |
+| 4      | 未发布       | `commands?.register` / `commands?.list`（见「斜杠命令」，#301）                                                                                                                          |
+| 5      | 未发布       | `workflows?.provide`、`workflow_update` 事件（见「工作流处理器」，#318）                                                                                                                 |
+| 6      | 未发布       | `agent_end` / `auto_retry_start` 的 `error_kind` 与 `status`；`SubagentRunRequest` 的 `expect` / `owns` / `isolation` / `run` / `helper` / `fork`（见「事件」「runner 完成事件」，#349） |
 
 ## HostApi
 
@@ -158,7 +159,8 @@ type HostCommandResult =
 | `session_start`                                                   | `sessionId`、`sessionFile?`、`cwd`、`reason: startup \| resume \| new \| fork`、`uncleanEnd?`（host-api 1.3：只在 `reason: "resume"` 时出现，上一轮没有正常结束——悬空的工具调用、非人为的 `aborted`、回合没结束；判定只看会话文件，见 [session-format.md](session-format.md)「异常结束的判定」） | 启动与换会话                                                                                 |
 | `before_agent_start`                                              | `prompt`                                                                                                                                                                                                                                                                                         | 用户提示展开后、运行开始前                                                                   |
 | `agent_start` / `turn_start` / `turn_end` / `agent_before_settle` | `{}`                                                                                                                                                                                                                                                                                             | 运行与回合                                                                                   |
-| `agent_end`                                                       | `stopReason`、`willRetry`                                                                                                                                                                                                                                                                        |                                                                                              |
+| `agent_end`                                                       | `stopReason`、`willRetry`、`error_kind?`、`status?`（host-api 1.6：`stopReason` 为 `error` 时失败的结构化类别 `quota \| rate_limited \| auth` 与 HTTP 状态，判不出时缺省，宿主退回文本）                                                                                                         |                                                                                              |
+| `auto_retry_start`                                                | `attempt`、`maxAttempts`、`delayMs`、`error_kind?`、`status?`（host-api 1.6，不带错误原文；类别与状态同 `agent_end`）                                                                                                                                                                            | 会话层要重试失败的请求                                                                       |
 | `agent_settled`                                                   | `warning?`                                                                                                                                                                                                                                                                                       | 运行彻底结束                                                                                 |
 | `tool_call`                                                       | `toolCallId`、`toolName`、`input`                                                                                                                                                                                                                                                                | 工具开始执行（已通过权限）                                                                   |
 | `tool_result`                                                     | `toolCallId`、`toolName`、`isError`                                                                                                                                                                                                                                                              | 工具执行结束                                                                                 |
@@ -230,6 +232,8 @@ interface RunnerDoneEvent {
 - 只覆盖宿主注入的 runner；ama 自己的子会话（`general` / `explore` / `plan`）仍看 `subagent_start` / `subagent_end` 事件。
 - （#269）`subagent_end` 可带 `report?: { state: ready | blocked | failed | waiting, summary, humanAction?, question? }`——子 Agent 用 `report` 工具自报的状态（[agents.md](../guides/agents.md)「结构化报告」）；宿主 runner 可在结果里带 `report`，或发 `{ type: "report", report }` 进度事件。可选字段，`HOST_API_VERSION` / `HOST_API_MINOR` 不变。
 - （#340）宿主 runner 的结果可带可选的 `endReason`（`reported | unreported | error | exited | timeout | stopped | start_failed | lost`）、`exitCode` 与 `signal`；`lost` 表示宿主无法确认任务是否仍在运行，只有宿主这样写 ama 才会这样记（ama 不自行判定）。没给时由 ama 按终态推出。可选新增，`HOST_API_VERSION` / `HOST_API_MINOR` 不变。
+- （#349，host-api 1.6）`SubagentRunRequest` 新增可选 `expect`（字符串数组：`commit`、`files=<路径>`、`note`）、`owns`（字符串数组）、`isolation`（`worktree`；宿主自己建隔离目录，ama 不再建 worktree，`cwd` 保持派发者的目录）、`run`（运行 id）、`helper`（`verifier` / `writer`）、`fork`（会话引用）。`task` 的参数里有就原样交给 runner、没有就不出现在请求里；runner 对象带 `host: true` 时 ama 才传 `isolation`。这几个参数只在有宿主适配器时出现在 `task` 的 schema 里（没有宿主时工具表与描述逐字节不变）。旧宿主不认识就忽略。
+- （#349）宿主 runner 在 `start` 里拒绝一次派发时，错误文本以 `(<拒绝码>)` 结尾（或错误带同名 `code`）：`delivery_rejected`、`helpers_off`、`helper_*`、`run_member_limit`、`model_switch_unsupported`。ama 不重试、不改写：`task` 的结果正文是 `Sub-agent refused: <宿主原话>` 加一行固定英文说明不要原样重试，`details.refusal` 是拒绝码，`endReason` 记 `start_failed`。
 - 用途：宿主不必轮询「协调者是否还在等这个任务」——收到事件即知道 ama 这一侧的任务结束了。
 
 ## 宿主资源

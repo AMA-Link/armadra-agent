@@ -44,6 +44,7 @@ import type {
   WarmingMode,
 } from "../ai/cache/types.js";
 import type { HookEvent } from "../hooks/types.js";
+import type { ErrorKind } from "./error-kind.js";
 import type {
   ActionPreview,
   ApprovalDecision,
@@ -212,7 +213,14 @@ export type SessionEvent =
   /** 用户提示经 UserPromptSubmit Hook 与模板展开之后、本次运行开始之前（设计 §11.1 第 16 步）。 */
   | { type: "before_agent_start"; prompt: string }
   | { type: "agent_start" }
-  | { type: "agent_end"; stopReason: string; willRetry: boolean }
+  /** [#349] `errorKind` / `status`：`stopReason` 为 `error` 时失败的结构化类别与 HTTP 状态；判不出时缺省。 */
+  | {
+      type: "agent_end";
+      stopReason: string;
+      willRetry: boolean;
+      errorKind?: ErrorKind;
+      status?: number;
+    }
   | { type: "agent_before_settle" }
   | { type: "agent_settled"; warning?: string }
   | { type: "turn_start" }
@@ -275,6 +283,9 @@ export type SessionEvent =
       maxAttempts: number;
       delayMs: number;
       errorMessage: string;
+      /** [#349] 失败的结构化类别与 HTTP 状态；判不出时缺省。 */
+      errorKind?: ErrorKind;
+      status?: number;
     }
   | { type: "auto_retry_end"; success: boolean; attempt: number; finalError?: string }
   | {

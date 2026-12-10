@@ -297,6 +297,7 @@ export class SessionExternalAgents {
     }
     return {
       id: inner.id,
+      ...(host === undefined ? {} : { host: true }),
       start: async (request) => {
         if (host === undefined) await this.firstRun(spec, request);
         const events = deferEvents(request);

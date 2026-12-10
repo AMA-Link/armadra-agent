@@ -46,6 +46,7 @@ import type { AgentDefinition, AgentInfo } from "../agents/types.js";
 import type { SessionCore } from "./session-core.js";
 import type { SessionTaskStats } from "./types.js";
 import { prepareTaskWorktree } from "./worktree-setup.js";
+import { failureOf } from "../agents/refusal.js";
 import { landTask } from "./subagent-land.js";
 import { appendTraceEntry } from "./session-trace-writer.js";
 import { directMessage, drainDirect, liveOf, type DirectReply } from "./subagent-direct.js";
@@ -191,10 +192,12 @@ export class SubagentRegistry implements TaskControl {
   }
 
   private lifetimeEnv(): LifetimeEnv {
-    const env: LifetimeEnv = { now: () => this.now() };
-    if (this.env.backgroundMaxMs !== undefined) env.backgroundMaxMs = this.env.backgroundMaxMs;
-    if (this.env.timers !== undefined) env.timers = this.env.timers;
-    return env;
+    const { backgroundMaxMs, timers } = this.env;
+    return {
+      now: () => this.now(),
+      ...(backgroundMaxMs === undefined ? {} : { backgroundMaxMs }),
+      ...(timers === undefined ? {} : { timers }),
+    };
   }
 
   /** [#267] 后台任务起寿命计时（从此刻起算）；到点按 stop 处理。 */
@@ -217,9 +220,7 @@ export class SubagentRegistry implements TaskControl {
     return takeExpiredTasks(this.tasks.values());
   }
 
-  // -------------------------------------------------------------------------
-  // 视图
-  // -------------------------------------------------------------------------
+  // ---- 视图 ----
 
   list(): readonly TaskInfo[] {
     return [...this.tasks.values()].map((record) => ({ ...record.info }));
@@ -315,9 +316,7 @@ export class SubagentRegistry implements TaskControl {
     return this.tasks.get(taskId)?.run;
   }
 
-  // -------------------------------------------------------------------------
-  // 运行
-  // -------------------------------------------------------------------------
+  // ---- 运行 ----
 
   /** `spawner` 只由嵌套派发（发起子会话）给；此时 `request.parentTaskId` 是发起任务的 id。 */
   async run(
@@ -516,7 +515,9 @@ export class SubagentRegistry implements TaskControl {
     record.slot = true;
     try {
       const setup = this.env.modelConfig?.subagents?.worktreeSetup;
-      await prepareTaskWorktree(record, baseCwd, this.host.manager.id, setup, signal);
+      // [#349] 宿主 runner（`host`）自己建隔离目录，ama 不建
+      if (this.env.runners?.(record.agent)?.host !== true)
+        await prepareTaskWorktree(record, baseCwd, this.host.manager.id, setup, signal);
       const handle = await this.handleFor(record, request, ama, signal);
       const onAbort = (): void => void handle.stop().catch(() => undefined);
       if (signal.aborted) onAbort();
@@ -527,8 +528,7 @@ export class SubagentRegistry implements TaskControl {
         signal.removeEventListener("abort", onAbort);
       }
     } catch (error) {
-      const text = `Sub-agent failed: ${error instanceof Error ? error.message : String(error)}`;
-      return this.finish(record, { ...failed(text), ...endInfoOfError(error) }, signal.aborted);
+      return this.finish(record, { ...failureOf(error), ...endInfoOfError(error) }, signal.aborted);
     } finally {
       if (record.slot === true) {
         record.slot = false;

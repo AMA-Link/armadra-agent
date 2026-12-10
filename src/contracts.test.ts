@@ -488,6 +488,8 @@ describe("循环、SDK、RPC、Runtime 契约", () => {
       type: "agent_end";
       stopReason: string;
       willRetry: boolean;
+      errorKind?: "quota" | "rate_limited" | "auth";
+      status?: number;
     }>();
   });
 

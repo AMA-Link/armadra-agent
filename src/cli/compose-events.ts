@@ -6,6 +6,7 @@
  * 与计划事件。
  */
 
+import type { ErrorKind } from "../agent/error-kind.js";
 import type { SessionEvent, SessionState } from "../agent/types.js";
 import type { AgentEventBus } from "../host/api-impl.js";
 import type { AgentEvents } from "../host/types.js";
@@ -33,6 +34,17 @@ export function hostSessionStart(
   return event;
 }
 
+/** [#349] 会话事件的 `errorKind` / `status` → 宿主事件的 `error_kind` / `status`；没有就不出现。 */
+function failureFields(event: { errorKind?: ErrorKind | undefined; status?: number | undefined }): {
+  error_kind?: ErrorKind;
+  status?: number;
+} {
+  return {
+    ...(event.errorKind === undefined ? {} : { error_kind: event.errorKind }),
+    ...(event.status === undefined ? {} : { status: event.status }),
+  };
+}
+
 /** §1.4：SessionEvent → AgentEvents。 */
 export function bridgeEvent(event: SessionEvent, bus: AgentEventBus): void {
   switch (event.type) {
@@ -46,7 +58,19 @@ export function bridgeEvent(event: SessionEvent, bus: AgentEventBus): void {
       void bus.emit(event.type, {});
       return;
     case "agent_end":
-      void bus.emit("agent_end", { stopReason: event.stopReason, willRetry: event.willRetry });
+      void bus.emit("agent_end", {
+        stopReason: event.stopReason,
+        willRetry: event.willRetry,
+        ...failureFields(event),
+      });
+      return;
+    case "auto_retry_start":
+      void bus.emit("auto_retry_start", {
+        attempt: event.attempt,
+        maxAttempts: event.maxAttempts,
+        delayMs: event.delayMs,
+        ...failureFields(event),
+      });
       return;
     case "agent_settled":
       void bus.emit("agent_settled", event.warning === undefined ? {} : { warning: event.warning });

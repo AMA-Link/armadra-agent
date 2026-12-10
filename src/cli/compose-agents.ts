@@ -31,7 +31,7 @@ import { hostRunnersOf } from "../host/api-impl.js";
 import { isCoordinatorPreset } from "../tools/presets.js";
 import { COORDINATOR_WAIT_MAX_MS, bindTaskCtlWaitCap } from "../tools/task-ctl.js";
 import { refuseTaskLand } from "../tools/task-land.js";
-import { bindTaskAgents, bindTaskBackground } from "../tools/task.js";
+import { bindTaskAgents, bindTaskBackground, bindTaskHosted } from "../tools/task.js";
 import { resolveTaskBackground } from "../agent/subagent-background.js";
 import type { ComposeExtensionDeps } from "./compose-extensions.js";
 import { msg } from "../i18n/index.js";
@@ -148,6 +148,7 @@ export function createSubagentsFactory(deps: ComposeExtensionDeps): SessionExten
   bindTaskAgents(task, catalog);
   const env = subagentEnvironment(deps, catalog);
   bindTaskBackground(task, env.background === true);
+  bindTaskHosted(task, wiring.hosted); // [#349] 有宿主适配器时开放交付字段
   // [#242] 协调者预设：task_ctl wait 超时封顶（task 与 task_ctl 同进退）
   if (isCoordinatorPreset(deps.assembly.config)) {
     bindTaskCtlWaitCap(deps.assembly.tools.get("task_ctl"), COORDINATOR_WAIT_MAX_MS);
