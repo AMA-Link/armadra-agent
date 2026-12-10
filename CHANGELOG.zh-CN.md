@@ -8,6 +8,7 @@
 
 ### 新增
 
+- **工作流文件认 Armadra 的交付字段**（Refs Armadra#1141）：prompt 步骤可写 `expect`（`commit`、`files`、`note`；只收相对路径；`null` 原样保留），collect 步骤可写 `integrate`（`{ into?, check? }`；`into` 须是合法分支名），`roles[].worktree` 可写 `auto`（不再报共用 worktree 警告）。解析、格式化与 JSON Schema 原样保留这些字段；ama 不执行汇合。
 - **`task` 的交付字段、宿主隔离与拒绝码**（#349，host-api 1.6）：有宿主适配器时 `task` 多出可选的 `expect`（字符串数组，如 `commit`、`files=<路径>`、`note`）、`owns`、`run`、`helper`（`verifier` / `writer`）与 `fork`，原样交给宿主 runner，没给就不传（没有宿主时工具表逐字节不变）。`isolation: "worktree"` 交给宿主 runner，ama 不再自己建 worktree。宿主的拒绝（`delivery_rejected`、`helpers_off`、`helper_*`、`run_member_limit`、`model_switch_unsupported`）连同宿主原话原样交给模型，拒绝码在 `details.refusal`，不重试。描述里多一句：会改文件的成员给 `isolation` 与 `expect`，转交时引用编号、不复述。
 - **宿主事件带结构化错误类别**（#349）：`agent_end`（`stopReason` 为 `error` 时）与新增的宿主事件 `auto_retry_start` 带 `error_kind`（`quota` / `rate_limited` / `auth`）与 `status`，宿主据此把节点记为受阻并说明原因，不必从文本里猜；会话事件同样带 `errorKind` / `status`。`HOST_API_MINOR` 为 6，`HOST_API_VERSION` 不变。
 
