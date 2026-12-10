@@ -87,18 +87,19 @@ runner: ama # ama（缺省）| claude | codex | acp:<程序>
 
 ### `task` 参数
 
-| 参数                           | 说明                                                                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`                       | 必填，完整的任务说明                                                                                                                                     |
-| `agent`                        | 类型名，缺省 `general`；也可以是外部 Agent（见「外部 Agent」节）                                                                                         |
-| `description`                  | 显示用的短标签                                                                                                                                           |
-| `background`                   | `true`：立即返回 `taskId`，完成后父会话收到通知；`false`：等结果。缺省取类型的 `background`，类型没写时按 `subagents.background`（见下文「前台与后台」） |
-| `taskId`                       | 续聊：向已有任务的子会话追加一条消息（忽略 `agent` / `tools` / `model`）                                                                                 |
-| `isolation`                    | `worktree`：在独立 git worktree 里运行                                                                                                                   |
-| `budgetUsd`                    | 外部 Agent 的美元预算                                                                                                                                    |
-| `context`                      | `fresh`（缺省）：子会话从空白开始；`fork`：继承本会话已完成的回合（同模型、同前缀），见「fork 模式」。缺省取类型的 `context`                             |
-| `tier`                         | `light` \| `standard`（缺省）\| `strong` \| `max`：按 `models.tiers` 选模型与思考档，见「按档位选模型」；`model` 优先                                    |
-| `tools` / `model` / `maxTurns` | 保留的高级参数（描述里不展开）                                                                                                                           |
+| 参数                                          | 说明                                                                                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prompt`                                      | 必填，完整的任务说明                                                                                                                                                                                               |
+| `agent`                                       | 类型名，缺省 `general`；也可以是外部 Agent（见「外部 Agent」节）                                                                                                                                                   |
+| `description`                                 | 显示用的短标签                                                                                                                                                                                                     |
+| `background`                                  | `true`：立即返回 `taskId`，完成后父会话收到通知；`false`：等结果。缺省取类型的 `background`，类型没写时按 `subagents.background`（见下文「前台与后台」）                                                           |
+| `taskId`                                      | 续聊：向已有任务的子会话追加一条消息（忽略 `agent` / `tools` / `model`）                                                                                                                                           |
+| `isolation`                                   | `worktree`：在独立 git worktree 里运行；宿主 runner 提供的 Agent 由宿主自己建隔离目录（ama 不建）                                                                                                                  |
+| `expect` / `owns` / `run` / `helper` / `fork` | 只在有宿主适配器时出现（host-api 1.6，见 [host-api.md](../reference/host-api.md)）：交付要求、负责的路径、运行 id、帮手角色、分叉引用，原样交给宿主 runner，缺省不传；宿主拒绝时拒绝码连同宿主原话交给模型，不重试 |
+| `budgetUsd`                                   | 外部 Agent 的美元预算                                                                                                                                                                                              |
+| `context`                                     | `fresh`（缺省）：子会话从空白开始；`fork`：继承本会话已完成的回合（同模型、同前缀），见「fork 模式」。缺省取类型的 `context`                                                                                       |
+| `tier`                                        | `light` \| `standard`（缺省）\| `strong` \| `max`：按 `models.tiers` 选模型与思考档，见「按档位选模型」；`model` 优先                                                                                              |
+| `tools` / `model` / `maxTurns`                | 保留的高级参数（描述里不展开）                                                                                                                                                                                     |
 
 `task` 的描述末尾带一行量表：`tier: light (lookups, one-file edits) < standard (default) < strong (cross-module, design) < max; model overrides.`
 **移除，不兼容**：`thinkingLevel` 参数已删除，传了会被拒绝并提示改用 `tier`。
