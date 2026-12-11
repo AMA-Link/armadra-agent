@@ -147,6 +147,10 @@ export interface SubagentRequest {
   helper?: SubagentHelper;
   /** [#349] 分叉来源的会话引用；宿主 runner 解释。 */
   fork?: string;
+  /** [#346] 执行子 Agent 的机器名（宿主认的名字，ama 不解释）；只在有宿主 runner 时开放。 */
+  host?: string;
+  /** [#346] 在 `host` 上的起点（分支或提交）；没有 `host` 时 ama 就拒绝。 */
+  at?: string;
 }
 
 /** [#349] 成员帮手的角色。 */
@@ -291,6 +295,9 @@ export interface SubagentRunRequest {
   run?: string;
   helper?: SubagentHelper;
   fork?: string;
+  /** [#346] 同 {@link SubagentRequest.host}；缺省不传，旧宿主忽略。 */
+  host?: string;
+  at?: string;
   signal: AbortSignal;
   onEvent(event: SubagentEvent): void;
 }

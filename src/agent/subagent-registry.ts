@@ -336,6 +336,14 @@ export class SubagentRegistry implements TaskControl {
       return failed(`Unknown agent "${name}". Available: ${this.catalog.names().join(", ")}.`);
     if (agent.runner !== "ama" && this.env.runners?.(agent) === undefined)
       return failed(`External agent "${name}" (${agent.runner}) is not available here.`);
+    // [#346] host / at 只有宿主 runner 会解释；原生子会话与自起的外部 CLI 悄悄忽略就会在本机跑
+    if (
+      (request.host !== undefined || request.at !== undefined) &&
+      (agent.runner === "ama" || this.env.runners?.(agent)?.host !== true)
+    )
+      return failed(
+        `Agent "${name}" cannot run on another machine (host / at need a host-provided agent).`,
+      );
     const queued = this.pool.waiting;
     if (queued >= (this.env.maxPending ?? DEFAULT_MAX_PENDING))
       return failed(
