@@ -9,6 +9,7 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ### Added
 
+- **`host` and `at` in `task`** (#346): when a host adapter is present, `task` also takes optional `host` (the machine that runs the sub-agent) and `at` (its start point on that machine; needs `host`). They are passed to the host runner as is (`SubagentRunRequest.host` / `.at`) and left out when absent; without a host the tool table is byte-identical. Only host-provided agents accept them: native sub-sessions and self-started CLIs refuse instead of quietly running locally. The host's refusals for cross-machine dispatch (`host_unknown`, `host_disabled`, `host_offline`, `host_outdated`, `host_forbidden`, `checkout_missing`, `ref_not_pushed`, `ref_mismatch`, `ref_unavailable`, `worktree_conflict`, `task_conflict`, `resume_unsupported`) reach the model verbatim with the code in `details.refusal` and are not retried. `HOST_API_VERSION` / `HOST_API_MINOR` are unchanged.
 - **Workflow files accept Armadra delivery fields** (Refs Armadra#1141): prompt steps take `expect` (`commit`, `files`, `note`; relative paths only; `null` kept), collect steps take `integrate` (`{ into?, check? }`; `into` must be a valid branch name), and `roles[].worktree` may be `auto` (no shared-worktree warning). The parser, formatter and JSON Schema keep these fields as written; ama does not run integration.
 
 ## 0.27.0 (2026-12-10)

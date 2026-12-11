@@ -149,3 +149,82 @@ describe("[#349] 宿主 runner 的拒绝码", () => {
     expect(resultOf(plain).details).not.toHaveProperty("refusal");
   });
 });
+
+describe("[#346] task 的 host 与 at", () => {
+  it("host 与 at 原样交给宿主 runner（去首尾空白），缺省不出现", async () => {
+    const log: SubagentRunRequest[] = [];
+    const h = build(hostRunner(log), { host: " studio ", at: "feat/x" });
+    await h.session.prompt("go");
+    expect(log[0]).toMatchObject({ host: "studio", at: "feat/x" });
+
+    const none: SubagentRunRequest[] = [];
+    const g = build(hostRunner(none), {});
+    await g.session.prompt("go");
+    expect(Object.keys(none[0] ?? {})).not.toContain("host");
+    expect(Object.keys(none[0] ?? {})).not.toContain("at");
+  });
+
+  it("at 没有 host、空字符串都在 ama 这一层被拒绝，不进 runner", async () => {
+    for (const args of [{ at: "feat/x" }, { host: "" }, { host: "m", at: "  " }]) {
+      const log: SubagentRunRequest[] = [];
+      const h = build(hostRunner(log), args);
+      await h.session.prompt("go");
+      expect(log).toHaveLength(0);
+      expect(resultOf(h).isError).toBe(true);
+    }
+  });
+
+  it("没有宿主适配器时 host / at 不在 schema 里", async () => {
+    const log: SubagentRunRequest[] = [];
+    const h = build(hostRunner(log), { host: "studio" }, false);
+    await h.session.prompt("go");
+    expect(log).toHaveLength(0);
+    expect(resultOf(h).isError).toBe(true);
+  });
+
+  it("不是宿主 runner 时拒绝，不悄悄在本机跑", async () => {
+    const log: SubagentRunRequest[] = [];
+    const runner = hostRunner(log);
+    const h = subagentHarness({
+      hosted: true,
+      env: {
+        catalog: new AgentCatalog([agentDef("claude", { runner: "claude", source: "host" })]),
+        runners: () => ({ ...runner, host: false }),
+      },
+      script: (call: ScriptCall): ScriptStep =>
+        lastIsToolResult(call)
+          ? { text: "parent done" }
+          : { toolCalls: [{ name: "task", args: { prompt: "w", agent: "claude", host: "m" } }] },
+    });
+    await h.session.prompt("go");
+    expect(log).toHaveLength(0);
+    expect(String(resultOf(h as never).content)).toMatch(/another machine/);
+  });
+
+  for (const code of [
+    "host_unknown",
+    "host_disabled",
+    "host_offline",
+    "host_outdated",
+    "host_forbidden",
+    "checkout_missing",
+    "ref_not_pushed",
+    "ref_mismatch",
+    "ref_unavailable",
+    "worktree_conflict",
+    "task_conflict",
+    "resume_unsupported",
+  ]) {
+    it(`${code}：宿主原话与拒绝码原样交给模型，只启动一次`, async () => {
+      const log: SubagentRunRequest[] = [];
+      const h = build(hostRunner(log, new Error(`the machine said no (${code})`)), {
+        host: "studio",
+      });
+      await h.session.prompt("go");
+      expect(log).toHaveLength(1);
+      expect(String(resultOf(h).content)).toContain(`the machine said no (${code})`);
+      expect(String(resultOf(h).content)).toContain("Do not retry");
+      expect(resultOf(h).details).toMatchObject({ refusal: code });
+    });
+  }
+});

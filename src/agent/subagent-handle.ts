@@ -112,6 +112,8 @@ function deliveryFields(
   if (request.run !== undefined) out.run = request.run;
   if (request.helper !== undefined) out.helper = request.helper;
   if (request.fork !== undefined) out.fork = request.fork;
+  if (request.host !== undefined) out.host = request.host; // [#346]
+  if (request.at !== undefined) out.at = request.at;
   if (runner.host === true && !resumed && record.isolation === "worktree")
     out.isolation = "worktree";
   return out;

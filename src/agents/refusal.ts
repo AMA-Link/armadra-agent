@@ -1,5 +1,5 @@
 /**
- * 宿主 runner 的拒绝码（#349）：宿主在 `start` 里拒绝一次派发（交付要求不成立、帮手被关、运行里成员已满……）
+ * 宿主 runner 的拒绝码（#349）：宿主在 `start` 里拒绝一次派发（交付要求不成立、帮手被关、运行里成员已满、目标机离线……）
  * 时，错误文本以 `(<code>)` 结尾，或错误带同名 `code`。ama 不重试、不改写，把宿主的原话与码一起交给模型，
  * 并在 `details.refusal` 里带码，调用方改参数或问人，不原样再来一次。
  */
@@ -12,6 +12,19 @@ const FIXED_CODES: ReadonlySet<string> = new Set([
   "helpers_off",
   "run_member_limit",
   "model_switch_unsupported",
+  // [#346] 跨机派活（Armadra 契约 §152）：宿主按原话拒绝，码原样交给模型
+  "host_unknown",
+  "host_disabled",
+  "host_offline",
+  "host_outdated",
+  "host_forbidden",
+  "checkout_missing",
+  "ref_not_pushed",
+  "ref_mismatch",
+  "ref_unavailable",
+  "worktree_conflict",
+  "task_conflict",
+  "resume_unsupported",
 ]);
 
 /** 认得的拒绝码：固定几个，加 `helper_` 开头的一族。 */

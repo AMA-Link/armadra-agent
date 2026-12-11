@@ -83,6 +83,9 @@ export interface TaskInput {
   run?: string;
   helper?: SubagentHelper;
   fork?: string;
+  /** [#346] 同上：只在有宿主 runner 时开放。 */
+  host?: string;
+  at?: string;
 }
 
 /** 预留（并发上限在会话的任务注册表，见 agent/subagent-registry.ts）。 */
@@ -127,12 +130,15 @@ export const HOSTED_TASK_PROPERTIES = {
   run: { type: "string" },
   helper: { type: "string", enum: ["verifier", "writer"] },
   fork: { type: "string" },
+  host: { type: "string" },
+  at: { type: "string" },
 } as const;
 
 /** 有宿主时追加在描述末尾（类型清单之前）的一句。 */
 export const HOSTED_TASK_NOTE =
   " Host: editing members get isolation and expect (commit, files=<path>, note); owns lists " +
-  "their paths; pass references, not paraphrases. A refusal code is final: do not retry.";
+  "their paths; pass references, not paraphrases. host runs the member on that machine, at is its start " +
+  "point (needs host). A refusal code is final: do not retry.";
 
 const catalogs = new WeakMap<object, AgentCatalog>();
 const hosted = new WeakSet<object>();
@@ -151,7 +157,7 @@ export function bindTaskBackground(tool: ToolDefinition | undefined, background:
   if (tool !== undefined) backgrounds.set(tool, background);
 }
 
-/** [#349] 组装根在有宿主适配器时调用：开放 `expect / owns / run / helper / fork` 与描述里的一句。 */
+/** [#349] 组装根在有宿主适配器时调用：开放 `expect / owns / run / helper / fork / host / at` 与描述里的一句。 */
 export function bindTaskHosted(tool: ToolDefinition | undefined, on: boolean): void {
   if (tool === undefined) return;
   if (on) hosted.add(tool);
@@ -194,7 +200,14 @@ export function buildSubagentRequest(input: TaskInput, ctx: ToolContext): Subage
       : undefined) ??
     (input.fork !== undefined && (typeof input.fork !== "string" || input.fork.trim() === "")
       ? "fork must be a non-empty string"
-      : undefined);
+      : undefined) ??
+    (input.host !== undefined && (typeof input.host !== "string" || input.host.trim() === "")
+      ? "host must be a non-empty string"
+      : undefined) ??
+    (input.at !== undefined && (typeof input.at !== "string" || input.at.trim() === "")
+      ? "at must be a non-empty string"
+      : undefined) ??
+    (input.at !== undefined && input.host === undefined ? "at needs host" : undefined);
   if (bad !== undefined) return bad;
   const request: SubagentRequest = {
     prompt: input.prompt,
@@ -221,6 +234,8 @@ export function buildSubagentRequest(input: TaskInput, ctx: ToolContext): Subage
   if (input.run !== undefined) request.run = input.run;
   if (input.helper !== undefined) request.helper = input.helper;
   if (input.fork !== undefined) request.fork = input.fork;
+  if (input.host !== undefined) request.host = input.host.trim();
+  if (input.at !== undefined) request.at = input.at.trim();
   return request;
 }
 
