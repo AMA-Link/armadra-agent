@@ -8,6 +8,7 @@
 
 ### 新增
 
+- **`task` 的 `host` 与 `at`**（#346）：有宿主适配器时 `task` 多出可选的 `host`（执行子 Agent 的机器）与 `at`（它在该机器上的起点，需要 `host`），原样交给宿主 runner（`SubagentRunRequest.host` / `.at`），没给就不传（没有宿主时工具表逐字节不变）。只有宿主提供的 Agent 认：原生子会话与自起的 CLI 会被拒绝，不会悄悄在本机跑。宿主对跨机派活的拒绝（`host_unknown`、`host_disabled`、`host_offline`、`host_outdated`、`host_forbidden`、`checkout_missing`、`ref_not_pushed`、`ref_mismatch`、`ref_unavailable`、`worktree_conflict`、`task_conflict`、`resume_unsupported`）连同原话交给模型，码在 `details.refusal`，不重试。`HOST_API_VERSION` / `HOST_API_MINOR` 不变。
 - **工作流文件认 Armadra 的交付字段**（Refs Armadra#1141）：prompt 步骤可写 `expect`（`commit`、`files`、`note`；只收相对路径；`null` 原样保留），collect 步骤可写 `integrate`（`{ into?, check? }`；`into` 须是合法分支名），`roles[].worktree` 可写 `auto`（不再报共用 worktree 警告）。解析、格式化与 JSON Schema 原样保留这些字段；ama 不执行汇合。
 
 ## 0.27.0（2026-12-10）
