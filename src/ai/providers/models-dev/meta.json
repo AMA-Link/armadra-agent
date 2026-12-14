@@ -25,7 +25,7 @@
           }
         ]
       },
-      "family": "muse",
+      "family": "muse-ember",
       "limit": {
         "context": 1048576,
         "output": 524288
@@ -43,6 +43,31 @@
       "reasoning": true,
       "release_date": "2026-11-09"
     },
+    "muse-ember-1.1": {
+      "canonical_model_id": "meta/muse-ember-1.1",
+      "cost": {
+        "cache_read": 0.002,
+        "input": 0.07,
+        "output": 0.35
+      },
+      "family": "muse-ember",
+      "limit": {
+        "context": 1048576,
+        "output": 524288
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video",
+          "pdf",
+          "audio"
+        ]
+      },
+      "name": "Muse Ember 1.1",
+      "reasoning": true,
+      "release_date": "2026-12-08"
+    },
     "muse-spark-1.1": {
       "canonical_model_id": "meta/muse-spark-1.1",
       "cost": {
@@ -50,7 +75,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -60,7 +85,8 @@
           "text",
           "image",
           "pdf",
-          "video"
+          "video",
+          "audio"
         ]
       },
       "name": "Muse Spark 1.1",
@@ -74,7 +100,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -92,31 +118,6 @@
       "reasoning": true,
       "release_date": "2026-08-05"
     },
-    "muse-spark-1.2-contributor": {
-      "canonical_model_id": "meta/muse-spark-1.2",
-      "cost": {
-        "cache_read": 0.002,
-        "input": 0.1,
-        "output": 0.2
-      },
-      "family": "muse",
-      "limit": {
-        "context": 1048576,
-        "output": 131072
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "video",
-          "pdf",
-          "audio"
-        ]
-      },
-      "name": "Muse Spark 1.2 Contributor",
-      "reasoning": true,
-      "release_date": "2026-08-05"
-    },
     "muse-spark-1.3": {
       "canonical_model_id": "meta/muse-spark-1.3",
       "cost": {
@@ -124,7 +125,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "family": "muse",
+      "family": "muse-spark",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -142,31 +143,6 @@
       "reasoning": true,
       "release_date": "2026-09-02"
     },
-    "muse-spark-1.3-contributor": {
-      "canonical_model_id": "meta/muse-spark-1.3",
-      "cost": {
-        "cache_read": 0.002,
-        "input": 0.1,
-        "output": 0.2
-      },
-      "family": "muse",
-      "limit": {
-        "context": 1048576,
-        "output": 131072
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "video",
-          "pdf",
-          "audio"
-        ]
-      },
-      "name": "Muse Spark 1.3 Contributor",
-      "reasoning": true,
-      "release_date": "2026-09-02"
-    },
     "muse-wonder-1.0": {
       "canonical_model_id": "meta/muse-wonder-1.0",
       "cost": {
@@ -174,7 +150,7 @@
         "input": 4,
         "output": 20
       },
-      "family": "muse",
+      "family": "muse-wonder",
       "limit": {
         "context": 1048576,
         "output": 131072
@@ -190,7 +166,8 @@
       },
       "name": "Muse Wonder",
       "reasoning": true,
-      "release_date": "2026-10-12"
+      "release_date": "2026-10-12",
+      "status": "beta"
     }
   },
   "name": "Meta"

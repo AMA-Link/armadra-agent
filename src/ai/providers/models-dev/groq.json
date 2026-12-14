@@ -4,9 +4,9 @@
     "openai/gpt-oss-120b": {
       "canonical_model_id": "openai/gpt-oss-120b",
       "cost": {
-        "cache_read": 0.075,
-        "input": 0.15,
-        "output": 0.6
+        "cache_read": 0.17,
+        "input": 0.33,
+        "output": 0.71
       },
       "family": "gpt-oss",
       "knowledge": "2024-06",
@@ -26,9 +26,9 @@
     "openai/gpt-oss-20b": {
       "canonical_model_id": "openai/gpt-oss-20b",
       "cost": {
-        "cache_read": 0.0375,
-        "input": 0.075,
-        "output": 0.3
+        "cache_read": 0.09,
+        "input": 0.17,
+        "output": 0.36
       },
       "family": "gpt-oss",
       "knowledge": "2024-06",
@@ -48,11 +48,11 @@
     "openai/gpt-oss-safeguard-20b": {
       "canonical_model_id": "openai/gpt-oss-safeguard-20b",
       "cost": {
-        "cache_read": 0.0375,
-        "input": 0.075,
-        "output": 0.3
+        "cache_read": 0.09,
+        "input": 0.17,
+        "output": 0.36
       },
-      "family": "gpt-oss",
+      "family": "gpt-oss-safeguard",
       "limit": {
         "context": 131072,
         "output": 65536
