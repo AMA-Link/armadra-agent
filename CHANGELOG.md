@@ -5,6 +5,12 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 > This file is in English starting with 0.6.0. Release notes for 0.1 through 0.5.1 are in Chinese in
 > [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md). New entries go into both files.
 
+## 0.29.0 (2026-12-15)
+
+### Maintenance
+
+- **Release aligned with the unified version**: no changes in the agent.
+
 ## 0.28.2 (2026-12-14)
 
 ### Maintenance
